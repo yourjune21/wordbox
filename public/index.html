@@ -246,6 +246,45 @@ input[type=range]{accent-color:var(--accent);}
 .tile-kb{max-width:420px;margin:0 auto 14px;} .tile-kb .field{text-align:center;font-size:1.25rem;font-weight:700;letter-spacing:.06em;}
 .shake{animation:shk .3s;} @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .admin-btn{font-size:.95rem;width:32px;height:32px;opacity:.75;}
+/* ===== v8: 아이콘·홈·아이용 기기 ===== */
+.ico{display:block;flex-shrink:0;}
+.btn .ico{display:inline-block;vertical-align:-3px;}
+.btn.sm .ico{vertical-align:-3px;}
+.nav-items button .i{filter:none!important;opacity:1!important;}
+.nav-brand .logo .ico{color:#fff;}
+.icon-btn{color:var(--ink2);}
+.fab{display:flex;align-items:center;gap:6px;}
+.fab .ico{display:inline-block;}
+.mode .ic{color:var(--accent);} .ic.g{color:var(--good);} .ic.w{color:#B7791F;} .ic.r{color:var(--bad);} .ic.v{color:#6E4FD8;}
+.say{color:var(--accent);}
+.snd{color:var(--ink);} .snd.txt{width:auto;padding:0 14px;font-size:.88rem;font-weight:700;}
+.snd.huge{color:#fff;}
+.stack-sm{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;}
+.exam-strip{display:flex;align-items:center;gap:14px;padding:14px 16px;}
+.exam-strip .dday{min-width:62px;height:62px;}
+.ex-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+@media (max-width:640px){.exam-strip{flex-wrap:wrap;}.ex-btns{width:100%;}.ex-btns .btn{flex:1;}.ex-btns .btn.parent-only{flex:0 0 44px;}}
+.btn.xl{height:60px;font-size:1.15rem;border-radius:16px;margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn.xl .ico{display:inline-block;}
+.statrow .xpbar{margin-top:6px;}
+.statrow .stat,.week .stat{box-shadow:none;background:var(--line2);border-color:transparent;}
+.stat .n small{font-size:.7em;color:var(--ink3);font-weight:700;}
+.seg.wrap{flex-wrap:wrap;} .seg.wrap button{flex:1 1 45%;}
+.diff{margin:6px 0 12px;font-size:1rem;line-height:1.9;}
+.diff .lb{display:inline-block;min-width:44px;font-size:.78rem;font-weight:700;opacity:.75;}
+.diff .en{font-family:'Nunito',sans-serif;font-weight:800;font-size:1.2rem;letter-spacing:.02em;}
+.diff u{text-decoration:none;background:var(--bad);color:#fff;border-radius:4px;padding:0 2px;}
+.diff s{color:var(--bad);text-decoration:line-through;}
+.final-ok,.final-no{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:800;display:flex;align-items:center;gap:8px;justify-content:center;}
+.final-ok{background:var(--good-s);color:var(--good);} .final-no{background:var(--warn-s);color:#8A5A00;}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:60;background:#1D2433;color:#fff;border-radius:999px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:.88rem;font-weight:700;box-shadow:var(--sh-lg);white-space:nowrap;}
+.sync{position:fixed;left:12px;bottom:calc(var(--nav-h) + 12px + var(--safe-b));z-index:24;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.75rem;color:var(--ink3);box-shadow:var(--sh);}
+@media (min-width:900px){.sync{left:calc(var(--side-w) + 16px);bottom:16px;}}
+.kid-only{display:none!important;}
+.kid-dev .kid-only{display:flex!important;}
+.kid-dev:not(.kid) #lockBtn{color:var(--accent);background:var(--accent-s);}
+.kid .parent-only{display:none!important;}
+
 /* ===== 디자인 테마 (설정 → 🎨 디자인) ===== */
 html[data-theme="a"]{--bg:#F6F7F9;--card:#fff;--line:#ECEEF2;--line2:#F1F3F6;--ink:#111827;--ink2:#4B5563;--ink3:#8A919E;--accent:#2F5BEA;--accent-d:#2449C9;--accent-s:#E8EDFD;--good:#0F9D7A;--good-s:#E8F7F2;--r:20px;--r-sm:14px;--sh:none;}
 html[data-theme="a"] body,html[data-theme="a"] button,html[data-theme="a"] input,html[data-theme="a"] textarea,html[data-theme="a"] select{font-family:'Noto Sans KR',system-ui,sans-serif;}
@@ -262,8 +301,8 @@ html[data-theme="b"]{--bg:#FBF8F3;--card:#fff;--line:#EDE7DD;--line2:#F3EFE8;--i
 html[data-theme="b"] .topbar .hi,html[data-theme="b"] .card h2,html[data-theme="b"] .gate h2,html[data-theme="b"] .sheet h2,html[data-theme="b"] .big-kor,html[data-theme="b"] .mode .t{font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;}
 html[data-theme="b"] .en,html[data-theme="b"] .ring .n,html[data-theme="b"] .stat .n,html[data-theme="b"] .dday .n{font-family:'Nunito','Noto Sans KR',sans-serif;font-weight:900;}
 html[data-theme="b"] .card,html[data-theme="b"] .stat,html[data-theme="b"] .mode,html[data-theme="b"] .icon-btn{border-color:transparent;}
-html[data-theme="b"] .card:has(.ring){background:#EEEAFE;}
-html[data-theme="b"] .card:has(.exam){background:#FFE9D9;}
+html[data-theme="b"] .hero{background:#EEEAFE;}
+html[data-theme="b"] .exam-strip{background:#FFE9D9;}
 html[data-theme="b"] .dday{background:#fff;color:#C2582A;}
 html[data-theme="b"] .btn:not(.sec):not(.soft):not(.good):not(.bad):not(:disabled),html[data-theme="b"] .btn.good{background:#3B2F63;}
 html[data-theme="b"] .btn.lg{border-radius:18px;}
@@ -277,18 +316,36 @@ html[data-theme="c"]{--bg:#F2F1EC;--card:#fff;--line:#E3E1D9;--line2:#ECEAE3;--i
 html[data-theme="c"] body,html[data-theme="c"] button,html[data-theme="c"] input,html[data-theme="c"] textarea,html[data-theme="c"] select{font-family:'IBM Plex Sans KR','Noto Sans KR',sans-serif;}
 html[data-theme="c"] .en,html[data-theme="c"] .ring .n,html[data-theme="c"] .stat .n,html[data-theme="c"] .dday .n,html[data-theme="c"] .ver{font-family:'Space Grotesk','IBM Plex Sans KR',sans-serif;font-weight:700;}
 html[data-theme="c"] .card,html[data-theme="c"] .stat,html[data-theme="c"] .mode{border-color:transparent;}
-html[data-theme="c"] .card:has(.ring){background:#15192B;color:#fff;}
-html[data-theme="c"] .card:has(.ring) .sub,html[data-theme="c"] .card:has(.ring) .small,html[data-theme="c"] .card:has(.ring) .ring .t{color:#C4C8D8;}
-html[data-theme="c"] .card:has(.ring) .btn.good,html[data-theme="c"] .card:has(.ring) .btn:not(.sec):not(.soft){background:#FFD23F;color:#15192B;}
-html[data-theme="c"] .card:has(.exam){background:#C8451C;color:#fff;}
-html[data-theme="c"] .card:has(.exam) .sub,html[data-theme="c"] .card:has(.exam) .small{color:#FFE3D8;}
-html[data-theme="c"] .card:has(.exam) .btn.sec{background:rgba(255,255,255,.16);color:#fff;border-color:transparent;}
-html[data-theme="c"] .card:has(.exam) .btn.soft{background:#fff;color:#15192B;}
+html[data-theme="c"] .hero{background:#15192B;color:#fff;}
+html[data-theme="c"] .hero .sub,html[data-theme="c"] .hero .small,html[data-theme="c"] .hero .ring .t{color:#C4C8D8;}
+html[data-theme="c"] .hero .btn.good,html[data-theme="c"] .hero .btn:not(.sec):not(.soft){background:#FFD23F;color:#15192B;}
+html[data-theme="c"] .exam-strip{background:#C8451C;color:#fff;}
+html[data-theme="c"] .exam-strip .sub,html[data-theme="c"] .exam-strip .small{color:#FFE3D8;}
+html[data-theme="c"] .exam-strip .btn.sec{background:rgba(255,255,255,.16);color:#fff;border-color:transparent;}
+html[data-theme="c"] .exam-strip .btn.soft{background:#fff;color:#15192B;}
 html[data-theme="c"] .dday{background:#fff;color:#C8451C;}
 html[data-theme="c"] .chip.on{background:#15192B;}
 html[data-theme="c"] .nav-items button.active{background:#15192B;color:#FFD23F;}
 html[data-theme="c"] .nav-items button.active .i{filter:none;}
 
+
+/* 테마별 배치 다듬기 */
+html[data-theme="a"] .hero{padding:22px;}
+html[data-theme="a"] .statrow .stat{background:#F6F7F9;}
+html[data-theme="a"] .exam-strip .dday{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent-s);}
+html[data-theme="b"] .statrow,html[data-theme="b"] .week{background:#fff;}
+html[data-theme="b"] .statrow .stat .n{color:#6E4FD8;}
+html[data-theme="b"] .statrow .stat:first-child .n{color:#E0703A;}
+html[data-theme="b"] .statrow .stat:last-child .n{color:#2E9B6A;}
+html[data-theme="b"] .btn.xl{background:#3B2F63;font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;font-size:1.25rem;}
+html[data-theme="b"] .exam-strip .ex-btns .btn{border-radius:999px;}
+html[data-theme="c"] .btn.xl{justify-content:space-between;padding:0 20px;border-radius:10px;}
+html[data-theme="c"] .hero .ring circle:first-child{stroke:#2E3550;}
+html[data-theme="c"] .hero .ring circle:last-child{stroke:#FFD23F;}
+html[data-theme="c"] .exam-strip .dday .n{font-size:1.5rem;}
+html[data-theme="c"] .exam-strip .btn:not(.sec):not(.soft){background:#15192B;color:#FFD23F;}
+html[data-theme="c"] .statrow .stat:last-child{background:#C9E7D8;}
+html[data-theme="c"] .upd{background:#FFD23F;color:#15192B;}
 .theme-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px;}
 .theme-pick button{border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;background:#fff;color:#1D2433;}
 .theme-pick button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-s);}
@@ -465,12 +522,12 @@ window.addEventListener('error', function(e){
 
 <div class="layout">
   <nav class="nav">
-    <div class="nav-brand"><span class="logo">📇</span>단어 상자<span class="bver" id="brandVer"></span></div>
+    <div class="nav-brand"><span class="logo"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span>단어 상자<span class="bver" id="brandVer"></span></div>
     <div class="nav-items">
-      <button class="active" data-view="home"><span class="i">🏠</span>오늘</button>
-      <button data-view="practice"><span class="i">🎯</span>연습</button>
-      <button data-view="words"><span class="i">📚</span>단어장</button>
-      <button data-view="stats"><span class="i">📈</span>기록</button>
+      <button class="active" data-view="home"><span class="i"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>오늘</button>
+      <button data-view="practice"><span class="i"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>연습</button>
+      <button data-view="words"><span class="i"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h8"/></svg></span>단어장</button>
+      <button data-view="stats"><span class="i"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>기록</button>
     </div>
   </nav>
 
@@ -484,9 +541,10 @@ window.addEventListener('error', function(e){
         </div>
       </button>
       <span class="ver" id="verPill" title="앱 버전"></span>
-      <button class="icon-btn" id="reloadBtn" title="시트에서 다시 불러오기">🔄</button>
-      <button class="icon-btn" id="settingsBtn" title="설정">⚙️</button>
-      <button class="icon-btn admin-btn hidden" id="adminBtn" title="관리자 메뉴">🛡</button>
+      <button class="icon-btn" id="reloadBtn" title="시트에서 다시 불러오기" aria-label="다시 불러오기"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+      <button class="icon-btn parent-only" id="settingsBtn" title="설정" aria-label="설정"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="icon-btn kid-only" id="lockBtn" title="부모님 화면 열기" aria-label="부모님 화면 열기"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+      <button class="icon-btn admin-btn parent-only hidden" id="adminBtn" title="관리자 메뉴" aria-label="관리자 메뉴"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg></button>
     </header>
 
     <section class="view active" id="v-home"><div class="loading"><div class="e">📦</div>단어 상자를 여는 중…</div></section>
@@ -496,7 +554,9 @@ window.addEventListener('error', function(e){
   </main>
 </div>
 
-<button class="fab hidden" id="fab">＋ 단어 넣기</button>
+<button class="fab parent-only hidden" id="fab"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 단어 넣기</button>
+<div class="upd hidden" id="updBar"></div>
+<div class="sync hidden" id="syncDot">동기화 중…</div>
 <div class="screen hidden" id="screen"></div>
 <div class="sheet-wrap" id="sheetWrap"><div class="bd" id="sheetBd"></div><div class="sheet" id="sheet"></div></div>
 <div class="busy" id="busy"></div>
@@ -508,22 +568,29 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '7.6', APP_DATE = '2026-12-04';
+const APP_VERSION = '8.0', APP_DATE = '2026-12-05';
+const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
-  const pill = $('#verPill'), bv = $('#brandVer');
-  const sv = S.data && S.data.version;
+  const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
+  const sv = (S.data && S.data.version) || (CFG && CFG.version);
   bv.textContent = 'v' + APP_VERSION;
-  if(S.data && sv !== APP_VERSION){
-    pill.textContent = `v${APP_VERSION} ⚠️`;
-    pill.className = 'ver warn';
-    pill.title = `화면 v${APP_VERSION} / 서버 ${sv ? 'v' + sv : '구버전'} — 눌러서 자세히`;
-    pill.onclick = () => toast(`서버가 ${sv ? 'v' + sv : '구버전'}이에요. 새로고침하거나 Cloudflare 배포가 끝났는지 확인해 주세요.`);
-  } else {
-    pill.textContent = 'v' + APP_VERSION;
-    pill.className = 'ver';
-    pill.title = `단어 상자 v${APP_VERSION} (${APP_DATE})`;
-    pill.onclick = null;
-  }
+  pill.textContent = 'v' + APP_VERSION; pill.className = 'ver';
+  pill.title = `단어 상자 v${APP_VERSION} (${APP_DATE})`;
+  /* 서버가 더 새 버전이면 '새로고침' 안내 (서버가 아직 배포 중이면 조용히) */
+  if(sv && verNum(sv) > verNum(APP_VERSION)){
+    bar.innerHTML = `<span>새 버전(v${esc(sv)})이 나왔어요</span><button class="btn sm" id="updGo">새로고침</button>`;
+    bar.classList.remove('hidden');
+    $('#updGo').onclick = updateApp;
+  } else bar.classList.add('hidden');
+}
+async function updateApp(){
+  busy(true, '새 버전을 받는 중…');
+  try{
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg) await reg.update();
+    await fetch('/', { cache:'reload' });
+  }catch(e){}
+  location.reload();
 }
 
 /* ---------- 도우미 ---------- */
@@ -531,6 +598,9 @@ const $ = s => document.querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* 선 아이콘 (이모지 대신, 기기마다 모양이 같아요) */
+const ICONS = {"home": "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "book": "<path d=\"M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5z\"/><path d=\"M8 7h8\"/>", "chart": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "refresh": "<path d=\"M21 12a9 9 0 1 1-2.6-6.4\"/><path d=\"M21 4v5h-5\"/>", "sliders": "<path d=\"M4 7h10M18 7h2M4 17h4M12 17h8\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"10\" cy=\"17\" r=\"2\"/>", "shield": "<path d=\"M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "camera": "<path d=\"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>", "speaker": "<path d=\"M11 5 6 9H2v6h4l5 4z\"/><path d=\"M15.5 8.5a5 5 0 0 1 0 7\"/><path d=\"M19 5a10 10 0 0 1 0 14\"/>", "slow": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "abc": "<path d=\"M3 17l3-10 3 10M4 14h4M12 7v10h3a2.5 2.5 0 0 0 0-5h-3 2.5a2.5 2.5 0 0 0 0-5H12M21 9a3 3 0 0 0-5 2v2a3 3 0 0 0 5 2\"/>", "cards": "<rect x=\"3\" y=\"6\" width=\"13\" height=\"15\" rx=\"2\"/><path d=\"M8 3h11a2 2 0 0 1 2 2v12\"/>", "choice": "<circle cx=\"6\" cy=\"7\" r=\"2\"/><path d=\"M11 7h10\"/><circle cx=\"6\" cy=\"17\" r=\"2\"/><path d=\"M11 17h10\"/>", "ear": "<path d=\"M6 9a6 6 0 1 1 12 0c0 4-4 4-4 8a3 3 0 0 1-6 0\"/><path d=\"M10 9a2 2 0 1 1 4 0\"/>", "tiles": "<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"2\"/>", "pencil": "<path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M14 6l4 4\"/>", "match": "<rect x=\"2\" y=\"4\" width=\"9\" height=\"12\" rx=\"2\"/><rect x=\"13\" y=\"8\" width=\"9\" height=\"12\" rx=\"2\"/>", "mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/>", "shuffle": "<path d=\"M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5\"/>", "test": "<path d=\"M9 3h6l1 2h3v16H5V5h3z\"/><path d=\"M9 13l2 2 4-4\"/>", "print": "<path d=\"M6 9V3h12v6\"/><rect x=\"3\" y=\"9\" width=\"18\" height=\"8\" rx=\"2\"/><path d=\"M7 14h10v7H7z\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "flag": "<path d=\"M5 21V4h11l-1.5 4L16 12H5\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"M8.6 13.5l6.8 4M15.4 6.5l-6.8 4\"/>", "arrow": "<path d=\"M5 12h14M13 6l6 6-6 6\"/>", "fire": "<path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z\"/>", "star": "<path d=\"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "box": "<path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/>", "alert": "<path d=\"M12 3 2 20h20z\"/><path d=\"M12 10v4M12 17h.01\"/>", "download": "<path d=\"M12 3v12M7 10l5 5 5-5M5 21h14\"/>"};
+const ic = (n, sz) => `<svg class="ico" width="${sz || 20}" height="${sz || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const norm = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9가-힣' ]/g, '').replace(/\s+/g, ' ').trim();
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const isDesk = () => window.matchMedia('(min-width:900px)').matches;
@@ -539,9 +609,9 @@ function shuffle(a){ a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j 
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2500); }
 let busyN = 0;
 function busy(on, label){ busyN = Math.max(0, busyN + (on ? 1 : -1)); if(label) $('#busy').textContent = label; $('#busy').classList.toggle('show', busyN > 0); }
-const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-profile', KEY_TILEKB = 'wb-tilekb', KEY_THEME = 'wb-theme';
+const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-profile', KEY_TILEKB = 'wb-tilekb', KEY_THEME = 'wb-theme', KEY_KID = 'wb-kid';
 const API = { key: '', family: '' };
-let CFG = { hasTTS:false, family:null };
+let CFG = { hasTTS:false, family:null, version:'' };
 /* 헤더에는 영문·숫자만 실을 수 있어서(한글 비밀번호면 fetch가 바로 실패해요) 그 밖의 글자는 인코딩해서 보내요 */
 const hdr = v => /^[\x20-\x7E]*$/.test(String(v)) ? String(v) : encodeURIComponent(String(v));
 async function api(path, body, attempt){
@@ -577,7 +647,7 @@ function run(fn, ...a){
     case 'resetWord': return api('word/reset', { id:a[0], profile:pid, auth });
     case 'verifyPin': return api('verify-pin', { pin:a[0] }).then(r => r.ok);
     case 'saveSettings': return api('settings', { profile:pid, settings:a[0], newPin:a[1], auth:a[2] });
-    case 'saveUnit': return api('units', { unit:a[0], examDate:a[1], auth });
+    case 'saveUnit': return api('units', { unit:a[0], examDate:a[1], format:a[2], auth });
     case 'profiles': return api('profiles', Object.assign({ auth }, a[0]));
     case 'ocrImage': return api('ocr', { image:a[0], mime:a[1] }).then(r => r.items);
     case 'fillExamples': return api('examples', {});
@@ -859,7 +929,7 @@ function prefetchAudio(words){
 function autoSpeak(w){ if(D.autoPlay) setTimeout(() => speak(w), 150); }
 function spell(w){ sayText(w.word.toUpperCase().split('').filter(c => /[A-Z]/.test(c)).join(', '), Math.max(0.6, D.rate - 0.1)); }
 function soundsHtml(spellBtn){
-  return `<div class="sounds"><button class="snd" data-snd="play" title="듣기 (스페이스)">🔊</button><button class="snd" data-snd="slow" title="천천히">🐢</button>${spellBtn ? '<button class="snd" data-snd="spell" title="철자 듣기">🔤</button>' : ''}</div>`;
+  return `<div class="sounds"><button class="snd" data-snd="play" title="듣기 (스페이스)" aria-label="듣기">${ic('speaker', 22)}</button><button class="snd txt" data-snd="slow" title="천천히">천천히</button>${spellBtn ? `<button class="snd" data-snd="spell" title="철자 듣기" aria-label="철자 듣기">${ic('abc', 22)}</button>` : ''}</div>`;
 }
 function bindSounds(root, w){
   $$('[data-snd]', root).forEach(b => b.onclick = () => { const k = b.dataset.snd; k === 'slow' ? speak(w, true) : k === 'spell' ? spell(w) : speak(w); });
@@ -881,7 +951,7 @@ function go(view){
   stopAudio();
   window.scrollTo(0, 0);
 }
-function renderAll(){ renderVersion(); renderTop(); renderHome(); renderPractice(); renderWords(); renderStats(); }
+function renderAll(){ applyKid(); renderVersion(); renderTop(); renderHome(); renderPractice(); renderWords(); renderStats(); saveCache(); }
 function renderTop(){
   const L = levelInfo(totalXP()), name = (S.data.profile && S.data.profile.name) || '';
   $('#avatar').textContent = L.avatar;
@@ -967,25 +1037,69 @@ function renderHome(){
   const colors = ['#D9DEE6','#F2A5A5','#F5CF83','#F0B94A','#8EAAF7','#4CC48E'];
   const shelf = counts.map((c, b) => `<div class="col"><div class="cnt">${c}</div><div class="bar" style="height:${Math.max(6, Math.round(76 * c / maxC))}%;background:${colors[b]}"></div><div class="lb">${b === 0 ? '새 단어' : b === 5 ? '마스터' : b + '단계'}</div></div>`).join('');
   const weak = d.words.filter(w => w.wrong > 0 && acc(w) < 0.8).sort((a, b) => acc(a) - acc(b) || b.wrong - a.wrong).slice(0, 8);
-  const exams = examUnits().slice(0, 3);
-  const examHtml = exams.length ? `<div class="grid ${exams.length > 1 ? 'g-2' : ''}" style="margin-bottom:14px;">${exams.map(e => {
-      const m = e.words.filter(w => w.box >= 5).length, done = e.words.filter(w => w.lastStudied === d.today).length;
-      return `<div class="card"><div class="exam"><div class="dday ${e.days > st.examWindow ? 'far' : ''}"><span class="n">${e.days ? 'D-' + e.days : 'D-day'}</span><span class="s">${fmtDate(e.date)}</span></div>
-        <div class="grow"><h2 style="margin:0;">${esc(e.unit)} 시험</h2><div class="sub" style="margin:2px 0 0;">단어 ${e.words.length}개 · 마스터 ${m}개 · 오늘 공부 ${done}개${e.days === 0 ? ' · 오늘 시험, 화이팅!' : ''}</div></div></div>
-        <div class="row nw" style="margin-top:12px;"><button class="btn sm soft grow" data-extest="${esc(e.unit)}">📝 시험 연습</button><button class="btn sm sec grow" data-exprint="${esc(e.unit)}">🖨 시험지</button></div></div>`;
-    }).join('')}</div>` : '';
-  el.innerHTML = `${examHtml}<div class="grid g-home">${goal}${level}</div>
+  const exams = examUnits().slice(0, 2);
+  /* 위: 시험 D-day (작게) */
+  const examHtml = exams.map(e => {
+    const m = e.words.filter(w => w.box >= 5).length, fmt = (d.units[e.unit] || {}).format;
+    const soon = e.days <= 1;
+    return `<div class="card exam-strip"><div class="dday ${e.days > st.examWindow ? 'far' : ''}"><span class="n">${e.days ? 'D-' + e.days : 'D-day'}</span><span class="s">${fmtDate(e.date)}</span></div>
+      <div class="grow" style="min-width:0;"><b>${esc(e.unit)} 시험</b><div class="small muted">단어 ${e.words.length} · 마스터 ${m}${fmt ? ' · ' + FMT_NAMES[fmt] : ''}${e.days === 0 ? ' · 오늘 시험, 화이팅!' : ''}</div></div>
+      <div class="ex-btns"><button class="btn sm ${soon ? 'sec' : 'soft'}" data-extest="${esc(e.unit)}">${ic('test', 16)} 시험 연습</button>
+        <button class="btn sm ${soon ? '' : 'sec'}" data-exfinal="${esc(e.unit)}">${ic('flag', 16)} 최종 점검</button>
+        <button class="btn sm sec parent-only" data-exprint="${esc(e.unit)}" aria-label="시험지 인쇄" title="시험지 인쇄">${ic('print', 16)}</button></div></div>`;
+  }).join('');
+  /* 가운데: 오늘의 학습 (가장 크게) */
+  const hero = remain
+    ? `<div class="card hero"><div class="goal">${ring}<div class="grow"><h2>오늘의 학습</h2>
+        <p class="sub" style="margin:0;">복습 <b>${due.length}</b>개 · 새 단어 <b>${fresh.length}</b>개${planToday().exam ? `<br><span class="small">시험 단원 단어 ${planToday().exam}개 포함</span>` : ''}</p></div></div>
+        <button class="btn block xl good" id="startToday">${done ? '이어서 하기' : '시작하기'} ${ic('arrow', 20)}</button></div>`
+    : `<div class="card hero"><div class="goal">${ring}<div class="grow"><h2>오늘 할 일 끝!</h2>
+        <p class="sub" style="margin:0;">${waitingNew ? `기다리는 새 단어가 ${waitingNew}개 있어요.` : '내일 복습할 단어가 기다려요.'}</p></div></div>
+        ${waitingNew ? `<button class="btn block lg soft" id="moreNew" style="margin-top:16px;">새 단어 ${Math.min(st.newPerDay || 5, waitingNew)}개 더 배우기</button>` : ''}</div>`;
+  const statRow = `<div class="card statrow"><div class="row nw"><div class="avatar">${L.avatar}</div><div class="grow"><b>Lv.${L.lv} ${L.title}</b>
+      <div class="small muted">다음 레벨까지 ${L.toNext} XP</div><div class="xpbar"><i style="width:${Math.round(L.pct * 100)}%"></i></div></div></div>
+      <div class="stats3" style="margin-top:14px;">
+        <div class="stat"><div class="n">${d.stats.streak}</div><div class="l">연속 학습일</div></div>
+        <div class="stat"><div class="n">${d.stats.todayCount}</div><div class="l">오늘 푼 문제</div></div>
+        <div class="stat"><div class="n">${mastered}</div><div class="l">마스터</div></div>
+      </div></div>`;
+  el.innerHTML = `${examHtml ? `<div class="stack-sm">${examHtml}</div>` : ''}<div class="grid g-home">${hero}${statRow}</div>
     <div class="grid g-2 section-gap">
+      ${weak.length ? `<div class="card"><h2>약한 단어</h2><p class="sub">자주 틀리는 단어예요. 시험 전에 꼭 다시 보세요.</p><div class="chips" style="margin:10px 0 14px;">${weak.map(w => `<span class="tag bad"><b>${esc(w.word)}</b><span class="m">${esc(w.meaning)}</span></span>`).join('')}</div>
+        <button class="btn block sec" id="weakGo">약한 단어만 연습하기</button></div>`
+        : `<div class="card"><h2>잘하고 있어요</h2><p class="sub">아직 자주 틀리는 단어가 없어요. 틀린 단어가 생기면 여기에 모아 보여 줄게요.</p></div>`}
       <div class="card"><h2>단어 상자</h2><p class="sub">맞히면 한 단계 올라가고, 틀리면 1단계로 돌아가요. 복습 간격: ${st.intervals.join(' → ')}일</p><div class="shelf">${shelf}</div></div>
-      ${weak.length ? `<div class="card"><h2>자꾸 헷갈리는 단어</h2><div class="chips" style="margin:10px 0 14px;">${weak.map(w => `<span class="tag bad"><b>${esc(w.word)}</b><span class="m">${esc(w.meaning)}</span></span>`).join('')}</div>
-        <button class="btn block sec" id="weakGo">이 단어들만 연습하기</button></div>`
-        : `<div class="card"><h2>잘하고 있어요 👍</h2><p class="sub">아직 자주 틀리는 단어가 없어요. 틀린 단어가 생기면 여기에 모아 보여 줄게요.</p></div>`}
     </div>`;
   const s1 = $('#startToday'); if(s1) s1.onclick = () => startToday();
   const s2 = $('#moreNew'); if(s2) s2.onclick = () => startToday(st.newPerDay || 5);
   const s3 = $('#weakGo'); if(s3) s3.onclick = () => startPractice('mix', weak);
-  $$('[data-extest]', el).forEach(b => b.onclick = () => startPractice('test', shuffle(d.words.filter(w => w.unit === b.dataset.extest))));
+  $$('[data-extest]', el).forEach(b => b.onclick = () => startExamTest(b.dataset.extest));
+  $$('[data-exfinal]', el).forEach(b => b.onclick = () => startFinal(b.dataset.exfinal));
   $$('[data-exprint]', el).forEach(b => b.onclick = () => openPrint(b.dataset.exprint));
+}
+/* ---------- 시험 형식 ---------- */
+const FMT_NAMES = { write:'뜻 보고 영어 쓰기', dictation:'듣고 영어 쓰기', e2k:'영어 보고 뜻 고르기' };
+const unitFormat = u => ((S.data.units || {})[u] || {}).format || '';
+/* 시험이 가까울수록 그 단원의 시험 형식 문제를 더 많이 내요 */
+function examModeFor(w){
+  const st = ST(); if(!st.examBoost || w.box < 2) return null;
+  const e = examUnits().find(x => x.unit === w.unit && x.days <= st.examWindow);
+  const f = e && unitFormat(e.unit); if(!f) return null;
+  const p = e.days <= 1 ? 0.9 : 0.5 + 0.4 * (1 - e.days / Math.max(1, st.examWindow));
+  return Math.random() < p ? f : null;
+}
+function startExamTest(unit){
+  const f = unitFormat(unit), ws = shuffle(S.data.words.filter(w => w.unit === unit));
+  if(!ws.length){ toast('이 단원에 단어가 없어요.'); return; }
+  startSession('test', ws.map(w => ({ w, mode:'test', testStyle: f === 'dictation' ? 'listen' : f === 'write' ? 'meaning' : null })));
+}
+/* 시험 전날 최종 점검: 단원 전체를 시험 형식으로 → 틀린 단어만, 다 맞힐 때까지 */
+function startFinal(unit, list, round){
+  const ws = list || S.data.words.filter(w => w.unit === unit);
+  if(!ws.length){ toast('이 단원에 단어가 없어요.'); return; }
+  const f = unitFormat(unit) || 'write';
+  startSession('final', shuffle(ws).map(w => ({ w, mode:f })));
+  S.session.final = { unit, round:round || 1, total:(list ? S.session.queue.length : ws.length) };
 }
 function pickMode(key){
   if(key === 'random') return ['e2k','k2e','listen'][Math.floor(Math.random() * 3)];
@@ -1000,23 +1114,23 @@ function startToday(extraNew){
   if(!due.length && !fresh.length){ toast('오늘은 더 할 단어가 없어요!'); return; }
   const learn = fresh.map(w => ({ w, mode:'learn' }));
   const freshQ = fresh.map(w => ({ w, mode:pickMode(ST().stageModes[0]) }));
-  const dueQ = due.map(w => ({ w, mode:modeForBox(w) }));
+  const dueQ = due.map(w => ({ w, mode:examModeFor(w) || modeForBox(w) }));
   const quiz = ST().order === 'random' ? shuffle([...dueQ, ...freshQ]) : [...freshQ, ...dueQ];
   startSession('review', [...learn, ...quiz]);
 }
 
 /* ---------- 연습 ---------- */
 const PMODES = [
-  { k:'card',      e:'🃏', t:'카드 뒤집기', s:'떠올리고 확인',   c:'a' },
-  { k:'e2k',       e:'🔤', t:'뜻 고르기',   s:'영어 보고 뜻',    c:'a' },
-  { k:'k2e',       e:'💬', t:'영어 고르기', s:'뜻 보고 영어',    c:'v' },
-  { k:'listen',    e:'👂', t:'듣고 고르기', s:'소리만 듣고',     c:'g' },
-  { k:'tiles',     e:'🧩', t:'철자 타일',   s:'알파벳 맞추기',   c:'w' },
-  { k:'dictation', e:'✏️', t:'받아쓰기',    s:'듣고 직접 쓰기',  c:'r' },
-  { k:'match',     e:'🎴', t:'짝꿍 찾기',   s:'빨리 맞추기 게임', c:'w' },
-  { k:'speak',     e:'🎤', t:'따라 말하기', s:'소리 내어 말하기', c:'g', need:() => !!SR },
-  { k:'mix',       e:'🎲', t:'섞어서',      s:'단계에 맞게 자동', c:'v' },
-  { k:'test',      e:'📝', t:'단어 시험',   s:'학교 시험처럼',   c:'r' }
+  { k:'card',      i:'cards', e:'🃏', t:'카드 뒤집기', s:'떠올리고 확인',   c:'a' },
+  { k:'e2k',       i:'choice', e:'🔤', t:'뜻 고르기',   s:'영어 보고 뜻',    c:'a' },
+  { k:'k2e',       i:'abc', e:'💬', t:'영어 고르기', s:'뜻 보고 영어',    c:'v' },
+  { k:'listen',    i:'ear', e:'👂', t:'듣고 고르기', s:'소리만 듣고',     c:'g' },
+  { k:'tiles',     i:'tiles', e:'🧩', t:'철자 타일',   s:'알파벳 맞추기',   c:'w' },
+  { k:'dictation', i:'pencil', e:'✏️', t:'받아쓰기',    s:'듣고 직접 쓰기',  c:'r' },
+  { k:'match',     i:'match', e:'🎴', t:'짝꿍 찾기',   s:'빨리 맞추기 게임', c:'w' },
+  { k:'speak',     i:'mic', e:'🎤', t:'따라 말하기', s:'소리 내어 말하기', c:'g', need:() => !!SR },
+  { k:'mix',       i:'shuffle', e:'🎲', t:'섞어서',      s:'단계에 맞게 자동', c:'v' },
+  { k:'test',      i:'test', e:'📝', t:'단어 시험',   s:'학교 시험처럼',   c:'r' }
 ];
 function practicePool(){
   return S.data.words.filter(w => {
@@ -1043,7 +1157,7 @@ function renderPractice(){
       <div class="set-row" style="border:none;padding-bottom:0;"><div><div class="t">자주 틀리는 단어만</div><div class="d">정답률 70% 미만</div></div><button class="tg ${S.p.weak ? 'on' : ''}" id="pWeak"></button></div>
       <p class="sub" style="margin:12px 0 0;">대상 단어 <b>${practicePool().length}</b>개</p>
     </div>
-    <div class="modes">${PMODES.filter(m => !m.need || m.need()).map(m => `<button class="mode" data-m="${m.k}"><span class="ic ${m.c}">${m.e}</span><span><div class="t">${m.t}</div><div class="s">${m.s}</div></span></button>`).join('')}</div>
+    <div class="modes">${PMODES.filter(m => !m.need || m.need()).map(m => `<button class="mode" data-m="${m.k}"><span class="ic ${m.c}">${ic(m.i, 22)}</span><span><div class="t">${m.t}</div><div class="s">${m.s}</div></span></button>`).join('')}</div>
   </div>`;
   $$('#pUnits .chip').forEach(b => b.onclick = () => { S.p.unit = b.dataset.u; renderPractice(); });
   $$('#pCount button').forEach(b => b.onclick = () => { S.p.count = b.dataset.c; renderPractice(); });
@@ -1092,7 +1206,7 @@ function renderItem(){
   $('#combo').textContent = s.combo >= 3 ? `🔥 ${s.combo}연속` : '';
   $('#fb').className = 'fb'; $('#fb').innerHTML = '';
   $('#body').innerHTML = ''; $('#foot').innerHTML = '';
-  ({ learn:rLearn, card:rCard, e2k:rChoice, k2e:rChoice, listen:rChoice, tiles:rTiles, dictation:rType, test:rType, speak:rSpeak })[item.mode](item);
+  ({ learn:rLearn, card:rCard, e2k:rChoice, k2e:rChoice, listen:rChoice, tiles:rTiles, dictation:rType, write:rType, test:rType, speak:rSpeak })[item.mode](item);
 }
 function next(){ clearTimeout(advT); stopAudio(); S.session.idx++; renderItem(); }
 function record(item, ok){
@@ -1114,19 +1228,35 @@ function answer(item, ok, given){
   }
   if(!ok){
     s.wrong.set(item.w.id, item.w);
-    if(ST().retryWrong) s.queue.splice(Math.min(s.queue.length, s.idx + 3), 0, { w:item.w, mode:item.mode, retry:true });
+    if(ST().retryWrong && s.kind !== 'final') s.queue.splice(Math.min(s.queue.length, s.idx + 3), 0, { w:item.w, mode:item.mode, retry:true });
   }
   if(item.mode === 'card'){ setTimeout(next, 120); return; }
-  feedback(item, ok);
+  feedback(item, ok, given);
 }
 function plus(t){ const p = document.createElement('div'); p.className = 'plus'; p.textContent = t; document.body.appendChild(p); setTimeout(() => p.remove(), 850); }
-function feedback(item, ok){
+/* 철자 비교: 정답에서 빠뜨리거나 틀린 글자에 표시 */
+function spellDiff(given, right){
+  const a = String(given || '').toLowerCase(), b = String(right || '');
+  const bl = b.toLowerCase(), n = a.length, m = bl.length;
+  const L = Array.from({ length:n + 1 }, () => new Array(m + 1).fill(0));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--) L[i][j] = a[i] === bl[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, mine = '', ans = '';
+  while(i < n || j < m){
+    if(i < n && j < m && a[i] === bl[j]){ mine += esc(given[i]); ans += esc(b[j]); i++; j++; }
+    else if(j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])){ ans += `<u>${esc(b[j]) === ' ' ? '&nbsp;' : esc(b[j])}</u>`; j++; }
+    else { mine += `<s>${esc(given[i])}</s>`; i++; }
+  }
+  return { mine, ans };
+}
+function feedback(item, ok, given){
   const w = item.w, fb = $('#fb'), st = ST();
   beep(ok); if(!ok) buzz([50, 40, 50]);
   const cheers = ['정답이에요!','잘했어요!','완벽해요!','좋아요!'];
   fb.className = 'fb show ' + (ok ? 'ok' : 'no');
-  fb.innerHTML = `<div class="fb-in"><div class="t">${ok ? '✓ ' + cheers[Math.floor(Math.random() * cheers.length)] : '아쉬워요!' + (st.retryWrong ? ' 조금 뒤에 다시 나와요' : '')}</div>
-    <div class="a"><b>${esc(w.word)}</b> &nbsp;${esc(w.meaning)}</div>
+  fb.innerHTML = `<div class="fb-in"><div class="t">${ok ? '✓ ' + cheers[Math.floor(Math.random() * cheers.length)] : '아쉬워요!' + (S.session && S.session.kind === 'final' ? ' 이번 판이 끝나면 다시 풀어요' : st.retryWrong ? ' 조금 뒤에 다시 나와요' : '')}</div>
+    ${!ok && given && ['dictation', 'write'].includes(item.mode) ? (() => { const df = spellDiff(given, w.word);
+      return `<div class="diff"><div><span class="lb">내 답</span><span class="en">${df.mine}</span></div><div><span class="lb">정답</span><span class="en">${df.ans}</span> &nbsp;${esc(w.meaning)}</div></div>`; })()
+      : `<div class="a"><b>${esc(w.word)}</b> &nbsp;${esc(w.meaning)}</div>`}
     <button class="btn block ${ok ? 'good' : 'bad'}" id="contBtn">계속하기</button></div>`;
   $('#contBtn').onclick = next;
   setTimeout(() => speak(w), 250);
@@ -1170,7 +1300,7 @@ function rChoice(item){
   let head;
   if(m === 'e2k') head = `<div class="q-label">이 단어의 뜻은?</div><div class="big-word">${esc(w.word)}</div>${soundsHtml(false)}`;
   else if(m === 'k2e') head = `<div class="q-label">이 뜻에 맞는 영어는?</div><div class="big-kor">${esc(w.meaning)}</div>`;
-  else head = `<div class="q-label">잘 듣고 알맞은 단어를 골라요</div><div class="sounds"><button class="snd huge" data-snd="play">🔊</button></div><div class="sounds"><button class="snd" data-snd="slow">🐢</button></div>`;
+  else head = `<div class="q-label">잘 듣고 알맞은 단어를 골라요</div><div class="sounds"><button class="snd huge" data-snd="play" aria-label="듣기">${ic('speaker', 44)}</button></div><div class="sounds"><button class="snd txt" data-snd="slow">천천히</button></div>`;
   $('#body').innerHTML = head + `<div class="opts ${field === 'word' || opts.length === 4 ? 'two' : ''}">${opts.map((o, i) => `<button class="opt ${field === 'word' ? 'en' : ''}" data-id="${esc(o.id)}" data-key="${i + 1}"><span class="k">${i + 1}</span>${esc(o[field])}</button>`).join('')}</div>`;
   bindSounds($('#body'), w);
   if(m === 'listen') setTimeout(() => speak(w), 200); else if(m === 'e2k') autoSpeak(w);
@@ -1281,17 +1411,19 @@ function rTiles(item){
 }
 function rType(item){
   const w = item.w, isTest = item.mode === 'test', s = S.session, st = ST();
-  const listenTest = isTest && st.testStyle === 'listen';
+  const listenTest = isTest && (item.testStyle || st.testStyle) === 'listen';
+  const isWrite = item.mode === 'write';
   let head;
-  if(isTest && !listenTest) head = `<div class="q-label">📝 ${s.idx + 1}번 · 뜻을 보고 영어로 쓰세요</div><div class="big-kor">${esc(w.meaning)}</div><div class="sounds"><button class="snd" data-snd="play">🔊</button></div>`;
-  else if(listenTest) head = `<div class="q-label">📝 ${s.idx + 1}번 · 잘 듣고 영어로 쓰세요</div><div class="sounds"><button class="snd huge" data-snd="play">🔊</button></div><div class="sounds"><button class="snd" data-snd="slow">🐢</button></div>`;
-  else head = `<div class="q-label">잘 듣고 영어로 써 보세요</div><div class="sounds"><button class="snd huge" data-snd="play">🔊</button></div><div class="sounds"><button class="snd" data-snd="slow">🐢</button></div><div class="hint">힌트: ${esc(w.meaning)}</div>`;
+  if(isTest && !listenTest) head = `<div class="q-label">📝 ${s.idx + 1}번 · 뜻을 보고 영어로 쓰세요</div><div class="big-kor">${esc(w.meaning)}</div><div class="sounds"><button class="snd" data-snd="play" aria-label="듣기">${ic('speaker', 22)}</button></div>`;
+  else if(listenTest) head = `<div class="q-label">📝 ${s.idx + 1}번 · 잘 듣고 영어로 쓰세요</div><div class="sounds"><button class="snd huge" data-snd="play" aria-label="듣기">${ic('speaker', 44)}</button></div><div class="sounds"><button class="snd txt" data-snd="slow">천천히</button></div>`;
+  else if(isWrite) head = `<div class="q-label">${s.kind === 'final' ? '최종 점검 · ' : ''}뜻을 보고 영어로 써 보세요</div><div class="big-kor">${esc(w.meaning)}</div>`;
+  else head = `<div class="q-label">${s.kind === 'final' ? '최종 점검 · ' : ''}잘 듣고 영어로 써 보세요</div><div class="sounds"><button class="snd huge" data-snd="play" aria-label="듣기">${ic('speaker', 44)}</button></div><div class="sounds"><button class="snd txt" data-snd="slow">천천히</button></div><div class="hint">힌트: ${esc(w.meaning)}</div>`;
   $('#body').innerHTML = head + `<input class="type-in" id="typeIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">`;
   $('#foot').innerHTML = isTest
     ? `<button class="btn block lg" id="chk" data-primary>${s.idx + 1 < s.queue.length ? '다음 문제' : '시험 끝내기'}</button>`
     : `<div class="row nw"><button class="btn lg sec" id="giveup">몰라요</button><button class="btn lg grow" id="chk" data-primary>확인</button></div>`;
   bindSounds($('#body'), w);
-  if(!isTest || listenTest) setTimeout(() => speak(w), 200);
+  if((!isTest && !isWrite) || listenTest) setTimeout(() => speak(w), 200);
   const inp = $('#typeIn');
   setTimeout(() => inp.focus(), 250);
   const check = () => {
@@ -1380,7 +1512,18 @@ async function endSession(){
       ${!isTest && wrongList.length ? `<div class="sub">한 번에 못 맞힌 단어</div><div class="chips" style="justify-content:center;">${wrongList.map(w => `<span class="tag bad"><b>${esc(w.word)}</b><span class="m">${esc(w.meaning)}</span></span>`).join('')}</div>` : ''}
       <div class="sub" id="saveState" style="margin-top:14px;">기록 저장 중…</div></div>`;
   const retry = isTest ? s.answers.filter(a => !a.ok).map(a => a.w) : wrongList;
-  $('#foot').innerHTML = `<div class="stack">${retry.length ? '<button class="btn block soft" id="again">틀린 단어 카드로 다시 보기</button>' : ''}<button class="btn block lg" id="homeBtn" data-primary>돌아가기</button></div>`;
+  if(s.kind === 'final' && s.final){
+    const F = s.final;
+    if(s.first && !wrongList.length){
+      $('#body').insertAdjacentHTML('afterbegin', `<div class="final-ok">${ic('flag', 22)} 최종 점검 통과! ${F.round > 1 ? F.round + '번 만에 ' : ''}${esc(F.unit)} 단어 ${F.total}개를 모두 맞혔어요</div>`);
+      $('#foot').innerHTML = `<button class="btn block lg" id="homeBtn" data-primary>돌아가기</button>`;
+    } else if(wrongList.length){
+      $('#body').insertAdjacentHTML('afterbegin', `<div class="final-no">틀린 단어 ${wrongList.length}개가 남았어요. 다 맞힐 때까지 다시 해 봐요!</div>`);
+      $('#foot').innerHTML = `<div class="stack"><button class="btn block lg" id="finalAgain" data-primary>틀린 ${wrongList.length}개 다시 (${F.round + 1}번째)</button><button class="btn block sec" id="homeBtn">나중에 하기</button></div>`;
+      $('#finalAgain').onclick = () => startFinal(F.unit, wrongList, F.round + 1);
+    }
+  }
+  if(!$('#homeBtn')) $('#foot').innerHTML = `<div class="stack">${retry.length ? '<button class="btn block soft" id="again">틀린 단어 카드로 다시 보기</button>' : ''}<button class="btn block lg" id="homeBtn" data-primary>돌아가기</button></div>`;
   $('#homeBtn').onclick = () => { closeScreen(); renderAll(); };
   const ag = $('#again'); if(ag) ag.onclick = () => startSession('practice', shuffle(retry).map(w => ({ w, mode:'card' })));
   if(s.first && pct >= 80){ confetti(); beep(true); }
@@ -1460,15 +1603,15 @@ function renderWords(){
     return true;
   }).reverse();
   el.innerHTML = `<div class="card">
-      <div class="row nw" style="margin-bottom:12px;"><h2 class="grow" style="margin:0;">내 단어장<span class="count">${all.length}개</span></h2><button class="btn sm sec" id="addPhoto" title="사진으로 단어 넣기">📷 사진</button><button class="btn sm soft" id="addTop">＋ 단어 넣기</button></div>
+      <div class="row nw" style="margin-bottom:12px;"><h2 class="grow" style="margin:0;">내 단어장<span class="count">${all.length}개</span></h2><button class="btn sm sec parent-only" id="addPhoto" title="사진으로 단어 넣기">${ic('camera', 18)} 사진</button><button class="btn sm soft parent-only" id="addTop">${ic('plus', 18)} 단어 넣기</button></div>
       <div class="search"><input class="field" id="wq" placeholder="단어나 뜻으로 찾기" value="${esc(S.w.q)}"></div>
       <div class="chips scroll" id="wUnits"><button class="chip ${!S.w.unit ? 'on' : ''}" data-u="">전체</button>${us.map(u => `<button class="chip ${u === S.w.unit ? 'on' : ''}" data-u="${esc(u)}">${esc(u)}</button>`).join('')}${all.some(w => !w.unit) && us.length ? `<button class="chip ${S.w.unit === '__none' ? 'on' : ''}" data-u="__none">단원 없음</button>` : ''}</div>
     </div>
     ${S.w.unit && S.w.unit !== '__none' ? (() => { const ex = (S.data.units[S.w.unit] || {}).examDate; const dd = ex ? dday(ex) : null;
       return `<div class="card" style="padding:12px 14px;"><div class="row"><span class="grow">📅 <b>${esc(S.w.unit)}</b> 시험일: ${ex ? fmtDate(ex) + (dd >= 0 ? ` <span class="pill b1">${dd ? 'D-' + dd : 'D-day'}</span>` : ' <span class="pill">지남</span>') : '<span class="muted">정하지 않음</span>'}</span>
-        <button class="btn sm sec" id="examSet">${ex ? '바꾸기' : '시험일 정하기'}</button><button class="btn sm soft" id="unitPrint">🖨 시험지</button></div></div>`; })() : ''}
+        <button class="btn sm sec parent-only" id="examSet">${ex ? '시험일·형식 바꾸기' : '시험일·형식 정하기'}</button><button class="btn sm soft parent-only" id="unitPrint">${ic('print', 18)} 시험지</button></div></div>`; })() : ''}
     <div class="wlist">${list.length ? list.map(w => `<button class="witem" data-id="${esc(w.id)}">
-        <span class="say" data-say="${esc(w.id)}">🔊</span>
+        <span class="say" data-say="${esc(w.id)}">${ic('speaker', 18)}</span>
         <span class="grow"><div class="w">${esc(w.word)}</div><div class="m ${hasMeaning(w) ? '' : 'miss'}">${esc(w.meaning)}${w.unit ? ' · ' + esc(w.unit) : ''}</div></span>
         <span class="pill b${w.box}">${boxName(w.box)}</span></button>`).join('')
       : `<div class="card" style="grid-column:1/-1;"><div class="empty"><div class="e">📭</div>${all.length ? '찾는 단어가 없어요.' : '아직 단어가 없어요.'}</div></div>`}</div>
@@ -1497,8 +1640,49 @@ function openSheet(html, mount){
   $('#sheetWrap').classList.add('open');
   if(mount) mount(sh);
 }
-function closeSheet(){ $('#sheetWrap').classList.remove('open'); stopAudio(); }
+function closeSheet(){
+  $('#sheetWrap').classList.remove('open'); stopAudio();
+  /* 아이용 기기에서 설정을 닫으면 다시 아이 화면으로 */
+  if(S.settingsOpen){ S.settingsOpen = false; if(isKidDevice() && S.kidOpen) setTimeout(relockKid, 50); }
+}
 $('#sheetBd').onclick = closeSheet;
+
+/* ---------- 아이용 기기 (이 기기에만 저장) ---------- */
+const isKidDevice = () => !!lsGet(KEY_KID, false);
+function applyKid(){
+  const kid = isKidDevice() && !S.kidOpen;
+  document.documentElement.classList.toggle('kid', kid);
+  document.documentElement.classList.toggle('kid-dev', isKidDevice());
+}
+function setKid(on){ lsSet(KEY_KID, !!on); S.kidOpen = false; applyKid(); if(S.data) renderAll(); }
+/* 🔒 → 부모님 비밀번호 → 5분 동안 부모 화면 */
+function unlockKid(then){
+  const open = () => {
+    S.kidOpen = true; applyKid(); if(S.data) renderAll();
+    clearTimeout(S.kidT); S.kidT = setTimeout(relockKid, 5 * 60 * 1000);
+    toast('부모님 화면이에요. 5분 뒤 또는 🔒를 다시 누르면 아이 화면으로 돌아가요.');
+    if(then) then();
+  };
+  if(!S.data || !S.data.hasPin){ open(); return; }
+  pinPad('부모님 확인', '아이용 기기를 잠시 풀어요', async pin => {
+    const ok = await call('verifyPin', '확인 중…', pin);
+    if(ok){ S.parentPin = pin; closeSheet(); setTimeout(open, 200); }
+    return ok;
+  });
+}
+function relockKid(){ if(!isKidDevice() || !S.kidOpen) return; S.kidOpen = false; closeSheet(); applyKid(); if(S.data) renderAll(); }
+$('#lockBtn').onclick = () => S.kidOpen ? relockKid() : unlockKid();
+
+/* ---------- 빠른 시작: 마지막 데이터를 기기에 두고 먼저 보여 줘요 ---------- */
+const cacheKey = () => 'wb-cache:' + API.family + ':' + (S.profileId || '');
+function saveCache(){
+  if(!S.data || !API.family) return;
+  try{ localStorage.setItem(cacheKey(), JSON.stringify({ at:Date.now(), v:APP_VERSION, data:S.data })); }
+  catch(e){ try{ Object.keys(localStorage).filter(k => k.startsWith('wb-cache:')).forEach(k => localStorage.removeItem(k)); }catch(_){} }
+}
+function loadCache(){
+  try{ const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); return c && c.data && c.data.words ? c : null; }catch(e){ return null; }
+}
 
 function requireParent(cb){
   /* 업데이트 직후처럼 아직 단어를 불러오는 중에 버튼을 누르면 잠시 기다리게 */
@@ -1772,7 +1956,7 @@ function openWordSheet(w){
       <span class="pill b${w.box}">${boxName(w.box)}</span>${w.unit ? `<span class="pill">${esc(w.unit)}</span>` : ''}
       <span class="pill">정답 ${w.correct} · 오답 ${w.wrong}${a !== null ? ` · ${Math.round(a * 100)}%` : ''}</span>
       ${w.due ? `<span class="pill">다음 복습 ${w.due.slice(5).replace('-', '/')}</span>` : ''}</div>
-    <div class="stack"><button class="btn block soft" id="wsEdit">고치기</button>
+    <div class="stack parent-only"><button class="btn block soft" id="wsEdit">고치기</button>
       <div class="row nw"><button class="btn sec grow" id="wsReset">처음부터 다시</button><button class="btn sec grow" id="wsDel" style="color:var(--bad);">삭제</button></div></div>`, sh => {
     bindSounds(sh, w); speak(w);
     $('#wsEdit').onclick = () => requireParent(() => openEditSheet(w));
@@ -1895,7 +2079,8 @@ async function loadFamilyBox(){
   };
   $('#famOut').onclick = () => {
     if(!confirmInline('#famOut', '정말 해제할까요?')) return;
-    setFamily(''); API.key = ''; lsSet(KEY_APPKEY, ''); location.reload();
+    try{ Object.keys(localStorage).filter(k => k.startsWith('wb-cache:')).forEach(k => localStorage.removeItem(k)); }catch(e){}
+    setFamily(''); API.key = ''; lsSet(KEY_APPKEY, ''); lsSet(KEY_KID, false); location.reload();
   };
 }
 async function refreshGemini(){ try{ const d = await run('getData'); S.data.hasGemini = d.hasGemini; }catch(e){} }
@@ -2060,13 +2245,22 @@ function openSettings(){
         <div class="d" style="margin-bottom:8px;">설정하면 단어 추가·수정·삭제, 시험일, 설정, 시트 바꾸기를 잠가요. 모든 아이·기기에 같이 적용돼요.</div>
         <input class="field" id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="${S.data.hasPin ? '바꿀 때만 숫자 4자리' : '숫자 4자리'}"></div>
       ${S.data.hasPin ? row('비밀번호 끄기', '', `<button class="tg" data-tg="pinOff" data-scope="x"></button>`) : ''}
+      ${row('이 기기를 아이용으로', '학습 화면만 남기고 단어 넣기·설정·관리 버튼을 숨겨요. 위쪽 🔒에 비밀번호를 넣으면 5분 동안 부모 화면이 돼요. (이 기기에만, 바로 적용)', `<button class="tg ${isKidDevice() ? 'on' : ''}" id="kidTg" aria-label="아이용 기기"></button>`)}
       ${row('구글 시트', `<a href="${esc(S.data.sheet.url)}" target="_blank" rel="noopener">지금 연결된 시트 열기 ↗</a>`, '<button class="btn sm sec" id="chSheet">다른 시트로</button>')}
       ${row('서버 음성', CFG.hasTTS ? 'Cloudflare Workers AI' : 'Workers AI 연결(AI 바인딩)이 없어요', CFG.hasTTS ? '<span class="pill b5">사용 가능</span>' : '<span class="pill">꺼짐</span>')}
     </div></div>
 
     <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="sReset">기본값</button><button class="btn lg grow" id="sSave">저장</button></div></div>`, sh => {
     let pinOff = false;
+    S.settingsOpen = true;
     bindThemePick(sh);
+    $('#kidTg').onclick = () => {
+      const on = !isKidDevice();
+      if(on && !S.data.hasPin){ toast('먼저 위의 부모님 비밀번호(숫자 4자리)를 정하고 저장해 주세요. 비밀번호가 없으면 아이가 바로 풀 수 있어요.'); $('#sPin').focus(); return; }
+      setKid(on); $('#kidTg').classList.toggle('on', on);
+      toast(on ? '이 기기를 아이용으로 바꿨어요. 설정을 닫으면 아이 화면이 돼요.' : '아이용을 껐어요.');
+      if(on){ S.kidOpen = true; applyKid(); }
+    };
     loadFamilyBox();
     fillVoiceSelect($('#vSel'));
     const showRows = () => { const v = $('#vSrc').value; $('#srvRow').classList.toggle('hidden', v === 'device' || !CFG.hasTTS); };
@@ -2181,7 +2375,18 @@ function renderStats(){
     return `<div class="hbar"><div class="top"><span>${esc(u)}</span><span class="muted small">마스터 ${m} · 학습 중 ${l} · 새 단어 ${n}</span></div>
       <div class="track"><i style="width:${100 * m / ws.length}%;background:var(--good)"></i><i style="width:${100 * l / ws.length}%;background:#F0B94A"></i></div></div>`;
   }).join('');
-  el.innerHTML = `<div class="grid g-2">
+  const W = weekSummary();
+  el.innerHTML = `<div class="card week">
+      <div class="row nw"><h2 class="grow" style="margin:0;">이번 주 요약 <span class="count">${W.range}</span></h2><button class="btn sm sec" id="weekShare">${ic('share', 16)} 보내기</button></div>
+      <div class="stats3" style="margin-top:14px;">
+        <div class="stat"><div class="n">${W.days}<small>/7</small></div><div class="l">공부한 날</div></div>
+        <div class="stat"><div class="n">${W.count}</div><div class="l">푼 문제</div></div>
+        <div class="stat"><div class="n">${W.newWords}</div><div class="l">새로 배운 단어</div></div>
+      </div>
+      ${W.exam ? `<div class="hbar" style="margin-top:14px;"><div class="top"><span>${esc(W.exam.unit)} 시험 준비 (${W.exam.days ? 'D-' + W.exam.days : 'D-day'})</span><span>${W.exam.pct}%</span></div><div class="track"><i style="width:${W.exam.pct}%;background:${W.exam.pct >= 80 ? 'var(--good)' : W.exam.pct >= 50 ? '#F0B94A' : 'var(--bad)'}"></i></div><div class="small muted" style="margin-top:4px;">3단계 이상 올라간 단어 비율이에요</div></div>` : ''}
+      ${W.weak.length ? `<div class="small" style="margin-top:14px;font-weight:700;">계속 틀리는 단어</div><div class="chips" style="margin-top:6px;">${W.weak.map(w => `<span class="tag bad"><b>${esc(w.word)}</b><span class="m">${esc(w.meaning)}</span></span>`).join('')}</div>` : ''}
+    </div>
+    <div class="grid g-2 section-gap">
     <div class="card"><div class="row nw"><div class="avatar" style="width:56px;height:56px;font-size:2rem;">${L.avatar}</div><div class="grow"><h2 style="margin:0;font-size:1.2rem;">Lv.${L.lv} ${L.title}</h2>
       <div class="sub" style="margin:0;">${totalXP()} XP · 다음 레벨까지 ${L.toNext} XP</div></div></div><div class="xpbar"><i style="width:${Math.round(L.pct * 100)}%"></i></div>
       <h2 style="margin-top:20px;">스티커<span class="count">${earned.size}/${BADGES.length}</span></h2>
@@ -2193,9 +2398,36 @@ function renderStats(){
       return `<div class="hbar"><div class="top"><span>${esc(k)}</span><span>${p}% <span class="muted small">(${v.n})</span></span></div><div class="track"><i style="width:${p}%;background:${p >= 80 ? 'var(--good)' : p >= 50 ? '#F0B94A' : 'var(--bad)'}"></i></div></div>`; }).join('')}</div>` : ''}
     ${unitRows ? `<div class="card"><h2>단원별 진도</h2>${unitRows}</div>` : ''}
   </div>`;
+  $('#weekShare').onclick = async () => {
+    const t = W.text;
+    if(navigator.share){ try{ await navigator.share({ title:'단어 상자 이번 주 요약', text:t }); return; }catch(e){ if(e && e.name === 'AbortError') return; } }
+    copyText(t, '이번 주 요약을 복사했어요. 카톡에 붙여넣어 보내세요.');
+  };
   const shift = n => { const dt = new Date(cy, cm - 1 + n, 1); S.calMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`; renderStats(); };
   $('#calPrev').onclick = () => shift(-1);
   $('#calNext').onclick = () => shift(1);
+}
+
+/* ---------- 이번 주 요약 (월요일부터) ---------- */
+function weekSummary(){
+  const d = S.data, t = d.today, [y, m, dd] = t.split('-').map(Number);
+  const td = new Date(Date.UTC(y, m - 1, dd)), dow = (td.getUTCDay() + 6) % 7;
+  const ds = i => { const x = new Date(td.getTime() - (dow - i) * 86400000); return x.toISOString().slice(0, 10); };
+  const days = [...Array(dow + 1)].map((_, i) => ds(i));
+  const start = days[0];
+  const studied = days.filter(x => (d.stats.days[x] || 0) > 0).length;
+  const count = days.reduce((a, x) => a + (d.stats.days[x] || 0), 0);
+  const newWords = d.words.filter(w => w.firstStudied && w.firstStudied >= start).length;
+  const weak = d.words.filter(w => w.lastStudied && w.lastStudied >= start && w.wrong > 0 && acc(w) < 0.7).sort((a, b) => acc(a) - acc(b) || b.wrong - a.wrong).slice(0, 5);
+  const e = examUnits()[0];
+  const exam = e ? { unit:e.unit, days:e.days, pct:Math.round(100 * e.words.filter(w => w.box >= 3).length / e.words.length) } : null;
+  const name = (d.profile && d.profile.name) || '';
+  const f = x => x.slice(5).replace('-', '/');
+  const range = `${f(start)}~${f(t)}`;
+  const text = [`📦 ${name ? name + ' ' : ''}단어 상자 이번 주 (${range})`, `· 공부한 날 ${studied}일 / 푼 문제 ${count}개 / 새 단어 ${newWords}개`,
+    exam ? `· ${exam.unit} 시험(${exam.days ? 'D-' + exam.days : '오늘'}) 준비 ${exam.pct}%` : '',
+    weak.length ? `· 계속 틀리는 단어: ${weak.map(w => w.word + '(' + w.meaning + ')').join(', ')}` : '· 계속 틀리는 단어 없음'].filter(Boolean).join('\n');
+  return { range, days:studied, count, newWords, weak, exam, text };
 }
 
 /* ---------- 아이 바꾸기 ---------- */
@@ -2232,20 +2464,26 @@ function askText(title, value, onOk, onCancel){
 
 /* ---------- 시험일 ---------- */
 function openExamSheet(unit){
-  const cur = (S.data.units[unit] || {}).examDate || '';
-  openSheet(`<h2>📅 ${esc(unit)} 시험일</h2>
+  const u = S.data.units[unit] || {}, cur = u.examDate || '';
+  let fmt = u.format || '';
+  openSheet(`<h2>${esc(unit)} 시험</h2>
     <p class="sub">시험일을 정하면 홈에 D-day가 보이고, 시험이 다가오면 이 단원 단어를 오늘의 학습에 모두 넣어요.</p>
+    <label class="lab">시험일</label>
     <input class="field" type="date" id="exDate" value="${esc(cur)}" min="${S.data.today}">
-    <div class="row nw" style="margin-top:14px;">${cur ? '<button class="btn lg sec" id="exDel" style="color:var(--bad);">지우기</button>' : ''}<button class="btn lg sec grow" id="exNo">취소</button><button class="btn lg grow" id="exYes">저장</button></div>`, () => {
+    <label class="lab" style="margin-top:14px;">학교 시험 형식</label>
+    <p class="sub" style="margin:0 0 8px;">정하면 시험이 가까울수록 이 형식 문제를 더 많이 내고, 시험 연습·최종 점검도 이 형식으로 해요.</p>
+    <div class="seg wrap" id="exFmt">${[['', '정하지 않음'], ['write', FMT_NAMES.write], ['dictation', FMT_NAMES.dictation], ['e2k', FMT_NAMES.e2k]].map(([k, t]) => `<button class="${fmt === k ? 'on' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
+    <div class="row nw" style="margin-top:16px;">${cur ? '<button class="btn lg sec" id="exDel" style="color:var(--bad);">날짜 지우기</button>' : ''}<button class="btn lg sec grow" id="exNo">취소</button><button class="btn lg grow" id="exYes">저장</button></div>`, () => {
+    $$('#exFmt button').forEach(b => b.onclick = () => { fmt = b.dataset.f; $$('#exFmt button').forEach(x => x.classList.toggle('on', x === b)); });
     const save = async v => {
       try{
-        await call('saveUnit', '저장 중…', unit, v);
-        S.data.units[unit] = Object.assign({}, S.data.units[unit], { examDate:v });
-        closeSheet(); renderAll(); toast(v ? `${unit} 시험일: ${fmtDate(v)}` : '시험일을 지웠어요.');
+        await call('saveUnit', '저장 중…', unit, v, fmt);
+        S.data.units[unit] = Object.assign({}, S.data.units[unit], { examDate:v, format:fmt });
+        closeSheet(); renderAll(); toast(v ? `${unit} 시험일: ${fmtDate(v)}${fmt ? ' · ' + FMT_NAMES[fmt] : ''}` : (fmt ? `${unit} 시험 형식: ${FMT_NAMES[fmt]}` : '저장했어요.'));
       }catch(e){ toast('실패: ' + errMsg(e)); }
     };
     $('#exNo').onclick = closeSheet;
-    $('#exYes').onclick = () => { const v = $('#exDate').value; if(!v){ toast('날짜를 골라 주세요.'); return; } save(v); };
+    $('#exYes').onclick = () => { const v = $('#exDate').value; if(!v && !fmt){ toast('시험일이나 형식을 골라 주세요.'); return; } save(v); };
     const del = $('#exDel'); if(del) del.onclick = () => save('');
   });
 }
@@ -2335,7 +2573,7 @@ function gateJoin(msg, code){
       try{ CFG = await api('config'); } catch(e){ CFG.family = null; }
       busy(false);
       if(!CFG.family){ setFamily(''); gateJoin(CFG.familyError === 'DISABLED' ? '이 가정은 지금 사용이 멈춰 있어요. 관리자에게 문의해 주세요.' : '가정 코드가 맞지 않아요. 다시 확인해 주세요.', c); return; }
-      closeGate(); toast(`'${CFG.family.name}'에 연결했어요!`); startApp();
+      gateWhoUses(() => { closeGate(); toast(`'${CFG.family.name}'에 연결했어요!`); startApp(); });
     };
     $('#gjGo').onclick = go;
     $('#gjIn').onkeydown = e => { if(e.key === 'Enter') go(); };
@@ -2405,6 +2643,17 @@ function gateAdminKey(msg, boot){
     $('#gkGo').onclick = go;
     $('#gkIn').onkeydown = e => { if(e.key === 'Enter') go(); };
     setTimeout(() => $('#gkIn').focus(), 200);
+  });
+}
+
+/* 연결한 기기를 누가 쓰는지 (아이용 기기면 학습 화면만) */
+function gateWhoUses(done){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">👋</div><h2>이 기기는 누가 쓰나요?</h2>
+    <p class="sub">아이가 쓰는 기기면 공부 화면만 보여 줘요. 단어 넣기·설정은 부모님 비밀번호로 잠시 열 수 있어요. 나중에 설정에서 바꿀 수 있어요.</p>
+    <button class="btn block lg" id="wuKid" style="margin-top:12px;">아이가 써요</button>
+    <button class="btn block lg sec" id="wuParent" style="margin-top:10px;">부모가 써요</button></div>`, () => {
+    $('#wuKid').onclick = () => { lsSet(KEY_KID, true); done(); };
+    $('#wuParent').onclick = () => { lsSet(KEY_KID, false); done(); };
   });
 }
 
@@ -2560,9 +2809,12 @@ function gateName(){
 }
 
 /* ---------- 불러오기 ---------- */
-async function reloadData(afterSwitch){
+async function reloadData(afterSwitch, quiet){
   try{
-    S.data = await call('getData', afterSwitch ? '불러오는 중…' : '시트에서 불러오는 중…');
+    if(quiet) $('#syncDot').classList.remove('hidden');
+    const fresh = quiet ? await run('getData') : await call('getData', afterSwitch ? '불러오는 중…' : '시트에서 불러오는 중…');
+    $('#syncDot').classList.add('hidden');
+    S.data = fresh;
     S.profileId = S.data.profile.id; lsSet(KEY_PROFILE, S.profileId);
     renderAll(); checkNewBadges();
     if(!S.data.profile.name && S.data.profiles.length === 1) gateName();
@@ -2572,8 +2824,9 @@ async function reloadData(afterSwitch){
     if(['NO_SHEET', 'NO_ACCESS', 'BRIDGE', 'BAD_SECRET'].includes(e.code)){ gateSheet(e.code === 'NO_SHEET' ? '' : errMsg(e)); return false; }
     if(e.code === 'NO_FAMILY'){ setFamily(''); CFG.family = null; gateWelcome(errMsg(e)); return false; }
     if(e.code === 'DISABLED'){ showFatal('사용이 멈춘 가정이에요', errMsg(e)); return false; }
+    $('#syncDot').classList.add('hidden');
     if(!S.data) showFatal('단어 상자를 열지 못했어요', errMsg(e), e.detail || e.code);
-    else toast('불러오지 못했어요: ' + errMsg(e));
+    else toast((quiet ? '시트와 맞추지 못했어요 (저장된 내용으로 보여 줘요): ' : '불러오지 못했어요: ') + errMsg(e));
     return false;
   }
 }
@@ -2623,8 +2876,17 @@ window.addEventListener('hashchange', () => { if(/^#(join|invite)=/.test(locatio
 function startApp(){
   $('#adminBtn').classList.toggle('hidden', !CFG.isAdmin);
   if(D.source === 'server' && !CFG.hasTTS){ D.source = 'dict'; saveDevice(); }
+  applyKid();
   flush();
-  reloadData().then(ok => { if(ok && S.data.profiles.length > 1) openProfiles(true); });
+  const c = loadCache();
+  if(c){
+    /* 저장된 데이터로 바로 열고, 뒤에서 시트와 맞춰요 */
+    S.data = c.data; S.profileId = S.data.profile.id;
+    renderAll();
+    reloadData(false, true).then(ok => { if(ok && S.data.profiles.length > 1 && !lsGet(KEY_PROFILE, '')) openProfiles(true); });
+    return;
+  }
+  reloadData().then(ok => { if(ok && S.data.profiles.length > 1 && !isKidDevice()) openProfiles(true); });
 }
 (async function init(){
   applyTheme(lsGet(KEY_THEME, ''));
@@ -2649,10 +2911,12 @@ function startApp(){
     gateWelcome(bad === 'DISABLED' ? '이 가정은 지금 사용이 멈춰 있어요. 관리자에게 문의해 주세요.' : bad ? '저장된 가정 코드가 맞지 않아요. 코드가 바뀌었다면 새 코드로 연결해 주세요.' : '');
     return;
   }
+  /* 연결 링크로 처음 연결한 기기: 아이가 쓰는지 물어봐요 */
+  if(h && h[1] === 'join' && CFG.family){ gateWhoUses(() => { closeGate(); startApp(); }); return; }
   startApp();
 })();
 
-window.__app = { S: S, player: player };
+window.__app = { S: S, player: player, renderAll: renderAll };
 })();
 </script>
 </body>

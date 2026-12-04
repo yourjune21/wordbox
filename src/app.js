@@ -9,13 +9,13 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '7.6';
+export const VERSION = '8.0';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
   learn: { name: '학습', headers: ['아이', 'id', '상자', '정답', '오답', '다음복습일', '첫학습일', '최근학습일'] },
   log:   { name: '기록', headers: ['일시', '날짜', '아이', 'id', '영단어', '유형', '결과', '구분'] },
-  units: { name: '단원', headers: ['단원', '시험일', '메모'] },
+  units: { name: '단원', headers: ['단원', '시험일', '메모', '시험형식'] },
   conf:  { name: '설정', headers: ['항목', '값'] }
 };
 const W = { id: 0, word: 1, meaning: 2, unit: 3, example: 4, phonetic: 5, audio: 6, added: 7, exampleKo: 8 };
@@ -448,7 +448,7 @@ async function requirePin(sh, pin) {
 async function getData(env, sh, pid) {
   const [wRows, lRows, logRows, uRows, cRows] = await sh.batchGet([
     A1(TABS.words.name, 'A2:I'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'B2:H'),
-    A1(TABS.units.name, 'A2:C'), A1(TABS.conf.name, 'A2:B')
+    A1(TABS.units.name, 'A2:D'), A1(TABS.conf.name, 'A2:B')
   ]);
   const conf = parseConf(cRows);
   if (!conf.profiles.length) {
@@ -491,7 +491,7 @@ async function getData(env, sh, pid) {
   });
 
   const units = {};
-  uRows.forEach(r => { r = pad(r, 3); const n = r[0].trim(); if (n) units[n] = { examDate: dateStr(r[1]), memo: r[2] }; });
+  uRows.forEach(r => { r = pad(r, 4); const n = r[0].trim(); if (n) units[n] = { examDate: dateStr(r[1]), memo: r[2], format: EXAM_FORMATS.includes(r[3].trim()) ? r[3].trim() : '' }; });
 
   return {
     version: VERSION, today: t, profile, profiles: conf.profiles, words: list, units,
@@ -695,16 +695,26 @@ async function profiles(sh, body) {
   return { profiles: list };
 }
 
+// 단원별 시험 형식: write(뜻 보고 영어 쓰기) · dictation(듣고 쓰기) · e2k(영어 보고 뜻) · ''(정하지 않음)
+const EXAM_FORMATS = ['write', 'dictation', 'e2k'];
 async function saveUnit(sh, body) {
   await requirePin(sh, body.auth);
   const unit = String(body.unit || '').trim();
   if (!unit) throw new AppError('BAD_UNIT', '단원 이름이 없어요.');
   const exam = body.examDate ? dateStr(body.examDate) : '';
-  const [rows] = await sh.batchGet([A1(TABS.units.name, 'A2:C')]);
+  const fmt = EXAM_FORMATS.includes(body.format) ? body.format : '';
+  const [rows] = await sh.batchGet([A1(TABS.units.name, 'A2:D')]);
   const i = rows.findIndex(r => String(r[0] || '').trim() === unit);
-  if (i >= 0) await sh.updateMany([{ range: A1(TABS.units.name, 'B' + (i + 2)), values: [[exam]] }]);
-  else await sh.append(TABS.units.name, [[unit, exam, '']]);
-  return { ok: true, unit, examDate: exam };
+  const data = [{ range: A1(TABS.units.name, 'D1'), values: [['시험형식']] }];
+  if (i >= 0) {
+    data.push({ range: A1(TABS.units.name, 'B' + (i + 2)), values: [[exam]] });
+    if (body.format !== undefined) data.push({ range: A1(TABS.units.name, 'D' + (i + 2)), values: [[fmt]] });
+    await sh.updateMany(data);
+  } else {
+    await sh.updateMany(data);
+    await sh.append(TABS.units.name, [[unit, exam, '', fmt]]);
+  }
+  return { ok: true, unit, examDate: exam, format: fmt };
 }
 
 /* ---------------- 이전 앱(앱스크립트 v1~v5) 기록 가져오기 ---------------- */

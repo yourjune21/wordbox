@@ -12,6 +12,7 @@ const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, private
 // ---- 가짜 구글 시트 ----
 export const BOOKS = {};
 export const geminiKeys = [];
+export const geminiModels = [];
 const LINK_SHARED = new Set(['SHEET_LINK_SHARED_AAAAAAAAAAAA']);
 function book(id) {
   if (!BOOKS[id]) BOOKS[id] = { title: '새 스프레드시트', sheets: [{ id: 0, title: '시트1', rows: [] }] };
@@ -84,6 +85,8 @@ async function fakeGoogle(url, opt) {
     geminiKeys.push(key);
     if (key === 'AIzaBAD_KEY_xxxxxxxxxxxxxxxxxxxxxxxx') return J({ error: { message: 'API key not valid' } }, 400);
     if (u.pathname.endsWith('/models')) return J({ models: [{ name: 'models/gemini-2.5-flash' }] });
+    if (/gemini-flash-latest|gemini-2\.5-flash:/.test(u.pathname)) { geminiModels.push('404:' + u.pathname.split('/').pop()); return J({ error: { message: 'models/x is not found' } }, 404); }
+    geminiModels.push(u.pathname.split('/').pop());
     const txt = JSON.stringify(body);
     if (txt.includes('inline_data')) return J({ candidates: [{ content: { parts: [{ text: '[{"word":"tiger","meaning":"호랑이"},{"word":"lion","meaning":"사자"}]' }] } }] });
     const prompt = body.contents[0].parts[0].text;
@@ -183,7 +186,7 @@ export const env = {
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/__state') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ fetches: fetchCount.n, BOOKS, aiCalls, geminiKeys, kvWrites: kvWrites.n, kvData: Object.fromEntries([...kvStore].filter(([k]) => !k.startsWith('tts')).map(([k, v]) => [k, typeof v === 'string' ? v : '(bin)'])), kv: [...kvStore.keys()], gas: Object.fromEntries(Object.entries(GAS).map(([k, g]) => [k, { calls: g.calls, props: g.book.props, sheets: g.book.sheets.map(x => ({ name: x.name, rows: x.rows })) }])) })); return; }
+  if (url.pathname === '/__state') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ geminiModels, fetches: fetchCount.n, BOOKS, aiCalls, geminiKeys, kvWrites: kvWrites.n, kvData: Object.fromEntries([...kvStore].filter(([k]) => !k.startsWith('tts')).map(([k, v]) => [k, typeof v === 'string' ? v : '(bin)'])), kv: [...kvStore.keys()], gas: Object.fromEntries(Object.entries(GAS).map(([k, g]) => [k, { calls: g.calls, props: g.book.props, sheets: g.book.sheets.map(x => ({ name: x.name, rows: x.rows })) }])) })); return; }
   if (url.pathname.startsWith('/api/')) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const request = new Request(url.href, { method: req.method, headers: req.headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) });

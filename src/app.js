@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '7.2';
+export const VERSION = '7.3';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -826,16 +826,30 @@ async function fetchJson(url, opt, ms) {
   return r.json();
 }
 
+// 구글이 모델을 종종 바꾸고 종료해서, 이름 하나에 묶지 않고 차례로 시도해요 (404 = 없는 모델)
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+let goodModel = '';
 async function gemini(env, parts, ms) {
   if (env.__count) env.__count({ ai: 1 });
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(env.GEMINI_API_KEY);
-  const j = await fetchJson(url, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } })
-  }, ms || 25000);
-  const text = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '[]';
-  return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
+  const list = [...new Set([env.GEMINI_MODEL, goodModel, ...GEMINI_MODELS].filter(Boolean))];
+  const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
+  let last = '';
+  for (const model of list) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(env.GEMINI_API_KEY);
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(ms || 25000) });
+    if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) { last = model + ' 없음'; continue; }
+    if (!r.ok) {
+      const t = (await r.text()).slice(0, 160);
+      if (r.status === 429) throw new Error('제미나이 하루 사용량을 넘었어요. 내일 다시 해 주세요.');
+      if (r.status === 400 || r.status === 403) throw new Error('제미나이 키를 확인해 주세요 (' + r.status + ')');
+      throw new Error('HTTP ' + r.status + ' ' + t);
+    }
+    goodModel = model;
+    const j = await r.json();
+    const text = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '[]';
+    return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
+  }
+  throw new Error('쓸 수 있는 제미나이 모델을 찾지 못했어요 (' + last + ')');
 }
 
 async function lookup(env, items) {

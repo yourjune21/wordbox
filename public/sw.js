@@ -1,5 +1,5 @@
 // 단어 상자 서비스 워커: 앱 화면은 인터넷이 잠깐 끊겨도 열리고, 한 번 들은 발음은 저장해 둬요.
-const VERSION = 'wordbox-6.2';
+const VERSION = 'wordbox-6.3';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 const TTS_CACHE = 'wordbox-tts';
 

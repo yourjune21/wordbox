@@ -4,7 +4,7 @@
 import { AppError, Sheets, A1, parseSheetId, serviceAccount } from './google.js';
 import { BridgeSheets, isBridgeUrl } from './bridge.js';
 
-export const VERSION = '6.2';
+export const VERSION = '6.3';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일'] },

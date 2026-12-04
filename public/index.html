@@ -305,6 +305,15 @@ input[type=range]{accent-color:var(--accent);}
 @keyframes fall{to{transform:translateY(110vh) rotate(600deg);}}
 .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60dvh;gap:10px;color:var(--ink2);}
 .loading .e{font-size:3rem;animation:pulse 1s infinite;}
+.ck-list{background:#fff;border:1px solid var(--line);border-radius:14px;max-height:48vh;overflow-y:auto;}
+.ck-row{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line2);position:relative;}
+.ck-row:last-child{border-bottom:none;}
+.ck-row.off .ck-in{color:var(--ink3);}
+.ck-box{width:22px;height:22px;accent-color:var(--good);margin:0;}
+.ck-in{width:100%;border:1px solid transparent;border-radius:8px;padding:8px 6px;background:transparent;font-size:1rem;outline:none;}
+.ck-in.en{font-family:'Nunito','Noto Sans KR',sans-serif;font-weight:800;}
+.ck-in:focus{border-color:var(--accent);background:#fff;}
+.ck-dup{position:absolute;right:10px;top:50%;transform:translateY(-50%);}
 .gate{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;}
 .gate .card{width:100%;max-width:520px;margin:auto;}
 .gate h2{font-size:1.35rem!important;}
@@ -441,7 +450,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '6.2', APP_DATE = '2026-12-04';
+const APP_VERSION = '6.3', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -1319,7 +1328,7 @@ function renderWords(){
     return true;
   }).reverse();
   el.innerHTML = `<div class="card">
-      <div class="row nw" style="margin-bottom:12px;"><h2 class="grow" style="margin:0;">내 단어장<span class="count">${all.length}개</span></h2><button class="btn sm soft" id="addTop">＋ 단어 넣기</button></div>
+      <div class="row nw" style="margin-bottom:12px;"><h2 class="grow" style="margin:0;">내 단어장<span class="count">${all.length}개</span></h2><button class="btn sm sec" id="addPhoto" title="사진으로 단어 넣기">📷 사진</button><button class="btn sm soft" id="addTop">＋ 단어 넣기</button></div>
       <div class="search"><input class="field" id="wq" placeholder="단어나 뜻으로 찾기" value="${esc(S.w.q)}"></div>
       <div class="chips scroll" id="wUnits"><button class="chip ${!S.w.unit ? 'on' : ''}" data-u="">전체</button>${us.map(u => `<button class="chip ${u === S.w.unit ? 'on' : ''}" data-u="${esc(u)}">${esc(u)}</button>`).join('')}${all.some(w => !w.unit) && us.length ? `<button class="chip ${S.w.unit === '__none' ? 'on' : ''}" data-u="__none">단원 없음</button>` : ''}</div>
     </div>
@@ -1335,6 +1344,7 @@ function renderWords(){
   const wq = $('#wq');
   wq.oninput = () => { S.w.q = wq.value; const pos = wq.selectionStart; renderWords(); const n = $('#wq'); n.focus(); n.setSelectionRange(pos, pos); };
   $('#addTop').onclick = () => openAddSheet();
+  $('#addPhoto').onclick = () => openAddSheet('photo');
   const es = $('#examSet'); if(es) es.onclick = () => requireParent(() => openExamSheet(S.w.unit));
   const up = $('#unitPrint'); if(up) up.onclick = () => openPrint(S.w.unit);
   $$('#wUnits .chip').forEach(b => b.onclick = () => { S.w.unit = b.dataset.u; renderWords(); });
@@ -1457,31 +1467,83 @@ function openAddSheet(tab){
       } else if(tab === 'photo'){
         if(!S.data.hasGemini){
           body.innerHTML = `<div class="card" style="margin-top:14px;"><h2>준비가 필요해요</h2>
-            <p class="sub" style="margin:0;">사진에서 단어를 뽑으려면 Gemini API 키가 필요해요(무료).<br>① Google AI Studio에서 API 키 만들기<br>② Cloudflare 대시보드 → 이 Pages 프로젝트 → 설정 → 변수 및 비밀<br>③ 이름 <b>GEMINI_API_KEY</b>, 값에 키 붙여넣기(암호화) → 다시 배포</p></div>`;
+            <p class="sub" style="margin:0;">사진에서 단어를 뽑으려면 Gemini API 키가 필요해요(무료).<br>① <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 API 키 만들기<br>② Cloudflare 대시보드 → wordbox → 설정 → 변수 및 비밀<br>③ 이름 <b>GEMINI_API_KEY</b>, 유형 비밀, 값에 키 붙여넣기 → 배포</p></div>`;
           return;
         }
-        body.innerHTML = `<p class="sub" style="margin-top:12px;">교과서·학습지·단어 시험지를 찍으면 단어와 뜻을 찾아서 '직접 입력' 칸에 넣어 드려요. 확인하고 고친 뒤 담으면 돼요.</p>
-          <input type="file" id="photoIn" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" capture="environment" class="hidden">
-          <button class="btn block lg soft" id="pick">📷 사진 찍기 / 고르기</button>
-          <img class="thumb hidden" id="thumb" alt="">
-          <button class="btn block lg hidden" id="ocrGo" style="margin-top:10px;">단어 찾기</button>`;
-        let dataUrl = null;
-        $('#pick').onclick = () => $('#photoIn').click();
-        $('#photoIn').onchange = async e => {
-          const f = e.target.files[0]; if(!f) return;
-          try{ dataUrl = await shrink(f); $('#thumb').src = dataUrl; $('#thumb').classList.remove('hidden'); $('#ocrGo').classList.remove('hidden'); }
-          catch(err){ toast('사진을 열지 못했어요.'); }
+        const P = S.photo = S.photo || { items:[] };
+        const existing = new Set(S.data.words.map(w => w.word.toLowerCase()));
+        const lastU = lsGet(KEY_UNIT, '');
+        body.innerHTML = `<p class="sub" style="margin-top:12px;">교과서·학습지·단어 시험지를 찍으면 단어를 찾아 목록으로 보여줘요. 필요 없는 단어는 체크를 빼고 <b>단어장에 담기</b>를 누르세요.</p>
+          <input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
+          <input type="file" id="albIn" accept="image/*" class="hidden">
+          <div class="row nw" id="pickRow"><button class="btn lg grow" id="cam">📷 사진 찍기</button><button class="btn lg sec grow" id="alb">🖼 앨범에서</button></div>
+          <div id="ocrState"></div>
+          <div id="ckWrap"></div>`;
+        const unitList = `<datalist id="unitDl2">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`;
+        const draw = () => {
+          const wrap = $('#ckWrap'); if(!wrap) return;
+          $('#pickRow').classList.toggle('hidden', P.items.length > 0);
+          if(!P.items.length){ wrap.innerHTML = ''; return; }
+          P.items.forEach(it => { it.dup = existing.has(it.word.trim().toLowerCase()); if(it.dup) it.on = false; });
+          const okN = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim())).length;
+          wrap.innerHTML = `<div class="row nw" style="margin:14px 0 8px;"><b class="grow">찾은 단어 ${P.items.length}개 · 선택 ${okN}개</b>
+              <button class="btn sm sec" id="ckAll">모두 선택</button><button class="btn sm sec" id="ckNone">모두 해제</button></div>
+            <div class="ck-list">${P.items.map((it, i) => `<div class="ck-row ${it.on ? '' : 'off'}">
+                <input type="checkbox" class="ck-box" data-i="${i}" ${it.on ? 'checked' : ''} ${it.dup ? 'disabled' : ''} aria-label="선택">
+                <input class="ck-in en" data-w="${i}" value="${esc(it.word)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+                <input class="ck-in" data-m="${i}" value="${esc(it.meaning)}" placeholder="뜻 (비우면 자동)">
+                ${it.dup ? '<span class="pill ck-dup">이미 있어요</span>' : ''}</div>`).join('')}</div>
+            <label class="lab">단원 (선택)</label><input class="field" id="ckUnit" list="unitDl2" placeholder="예: lesson 8, 12월 2주" value="${esc(P.unit != null ? P.unit : lastU)}">${unitList}
+            <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="ckMore">📷 더 찍기</button>
+              <button class="btn lg good grow" id="ckGo" ${okN ? '' : 'disabled'}>${okN}개 단어장에 담기</button></div>
+              <button class="btn block sm sec" id="ckClear" style="margin-top:8px;color:var(--ink3);">목록 지우고 처음부터</button></div>`;
+          $$('.ck-box', wrap).forEach(cb => cb.onchange = () => { P.items[+cb.dataset.i].on = cb.checked; draw(); });
+          $$('[data-w]', wrap).forEach(inp => inp.onchange = () => { P.items[+inp.dataset.w].word = inp.value.trim(); P.items[+inp.dataset.w].on = true; draw(); });
+          $$('[data-m]', wrap).forEach(inp => inp.oninput = () => { P.items[+inp.dataset.m].meaning = inp.value; });
+          $('#ckUnit').oninput = e => { P.unit = e.target.value; };
+          $('#ckAll').onclick = () => { P.items.forEach(it => { if(!it.dup) it.on = true; }); draw(); };
+          $('#ckNone').onclick = () => { P.items.forEach(it => it.on = false); draw(); };
+          $('#ckMore').onclick = () => $('#camIn').click();
+          $('#ckClear').onclick = () => { if(!confirmInline('#ckClear', '정말 지울까요? 한 번 더 누르세요')) return; S.photo = null; openAddSheet('photo'); };
+          $('#ckGo').onclick = async () => {
+            const pick = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim()));
+            if(!pick.length) return;
+            const unit = $('#ckUnit').value.trim(); lsSet(KEY_UNIT, unit);
+            $('#ckGo').disabled = true;
+            try{
+              const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })), unit);
+              S.data = res.data; S.photo = null;
+              closeSheet(); renderAll(); checkNewBadges();
+              toast(`📷 ${res.added}개를 단어장에 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}`);
+            }catch(err){ toast('담지 못했어요: ' + errMsg(err)); draw(); }
+          };
         };
-        $('#ocrGo').onclick = async () => {
-          if(!dataUrl) return;
+        const onPick = async e => {
+          const f = e.target.files[0]; e.target.value = '';
+          if(!f) return;
+          const st = $('#ocrState');
+          let dataUrl;
+          try{ dataUrl = await shrink(f, 1600); }catch(err){ toast('사진을 열지 못했어요.'); return; }
+          st.innerHTML = `<div class="row nw" style="margin-top:12px;"><img src="${dataUrl}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);"><span class="muted">사진에서 단어를 찾는 중… (10초쯤)</span></div>`;
           try{
-            const list = await call('ocrImage', '사진에서 단어 찾는 중… (10초쯤)', dataUrl.split(',')[1], 'image/jpeg');
-            if(!list.length){ toast('단어를 찾지 못했어요. 더 밝고 가깝게 찍어 보세요.'); return; }
-            S.draft = (S.draft ? S.draft.trim() + '\n' : '') + list.map(x => x.meaning ? `${x.word} ${x.meaning}` : x.word).join('\n');
-            toast(`${list.length}개를 찾았어요! 확인하고 담아 주세요.`);
-            openAddSheet('type');
-          }catch(err){ toast(errMsg(err) === 'NO_KEY' ? 'API 키가 없어요.' : '사진 인식 실패: ' + errMsg(err).slice(0, 80)); }
+            const list = await call('ocrImage', '사진에서 단어 찾는 중…', dataUrl.split(',')[1], 'image/jpeg');
+            st.innerHTML = '';
+            const have = new Set(P.items.map(it => it.word.toLowerCase()));
+            let n = 0;
+            list.forEach(x => { const k = x.word.toLowerCase(); if(have.has(k)) return; have.add(k); P.items.push({ word:x.word, meaning:x.meaning || '', on:true }); n++; });
+            if(!list.length) toast('단어를 찾지 못했어요. 더 밝고 가깝게, 글자가 화면에 꽉 차게 찍어 보세요.');
+            else toast(n ? `${n}개를 찾았어요!` : '새로 찾은 단어가 없어요 (이미 목록에 있어요).');
+            draw();
+          }catch(err){
+            st.innerHTML = '';
+            toast(errMsg(err) === 'NO_KEY' ? 'API 키가 없어요.' : '사진 인식 실패: ' + errMsg(err).slice(0, 80));
+          }
         };
+        $('#cam').onclick = () => $('#camIn').click();
+        $('#alb').onclick = () => $('#albIn').click();
+        $('#camIn').onchange = onPick;
+        $('#albIn').onchange = onPick;
+        draw();
       } else {
         body.innerHTML = `<p class="sub" style="margin-top:12px;">이전 단어 상자 앱의 <b>기록 파일(.json)</b>을 고르면 단어·학습 단계·학습 기록을 지금 아이(<b>${esc(S.data.profile.name || '아이')}</b>)에게 옮겨와요. 이미 있는 단어는 겹치지 않게 합쳐요.</p>
           <input type="file" id="bkIn" accept=".json,application/json" class="hidden">

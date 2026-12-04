@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어 상자 사용 설명서</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--brand:#4F6BED;--brand-s:#EEF2FF;--ink:#1D2433;--ink2:#4A5468;--ink3:#7B8498;--line:#E3E7EF;--bg:#F7F8FB;--good:#1F9D6B;--good-s:#E6F6EF;--warn:#B7791F;--warn-s:#FFF6E0;--bad:#D64545;--bad-s:#FDECEC;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.75;font-size:16px;word-break:keep-all;}
+header{background:#fff;border-bottom:1px solid var(--line);}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px;}
+header .wrap{padding:28px 20px 22px;}
+h1{font-size:1.7rem;margin:0 0 6px;}
+.lead{color:var(--ink2);margin:0;}
+.top-links{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{display:inline-block;padding:9px 16px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem;}
+.btn.soft{background:var(--brand-s);color:var(--brand);}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:22px 0;}
+nav.toc b{display:block;margin-bottom:6px;}
+nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px;}
+nav.toc li{break-inside:avoid;font-size:.94rem;}
+@media(max-width:620px){nav.toc ol{columns:1;}}
+a{color:var(--brand);}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px;}
+@media(max-width:620px){section{padding:18px 16px;}}
+h2{font-size:1.3rem;margin:0 0 10px;display:flex;align-items:center;gap:8px;}
+h3{font-size:1.06rem;margin:22px 0 6px;}
+p{margin:8px 0;}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;}
+ol.steps>li{counter-increment:s;position:relative;padding:2px 0 12px 42px;}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+ul{padding-left:22px;}
+.note,.tip,.warn{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.94rem;}
+.tip{background:var(--good-s);} .note{background:var(--brand-s);} .warn{background:var(--warn-s);}
+.tip b:first-child,.note b:first-child,.warn b:first-child{margin-right:4px;}
+code{word-break:break-all;}
+code,kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#F1F3F8;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em;}
+kbd{background:#fff;box-shadow:0 1px 0 var(--line);}
+pre{background:#1D2433;color:#E9ECF5;border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.88rem;line-height:1.6;}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.93rem;}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top;}
+th{background:#F7F8FB;font-weight:700;white-space:nowrap;}
+.menu{font-weight:700;background:#F1F3F8;border-radius:6px;padding:0 6px;white-space:nowrap;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0;}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
+.card .t{font-weight:800;}
+.card .d{color:var(--ink2);font-size:.92rem;}
+.boxes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+.boxes span{flex:1;min-width:86px;text-align:center;border-radius:10px;padding:8px 4px;font-size:.85rem;background:var(--brand-s);}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;}
+details summary{cursor:pointer;font-weight:700;}
+details[open] summary{margin-bottom:6px;}
+footer{color:var(--ink3);font-size:.85rem;text-align:center;padding:24px 0 40px;}
+.back{position:fixed;right:16px;bottom:16px;background:var(--brand);color:#fff;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:1.2rem;}
+@media print{.back,.top-links{display:none;} section{break-inside:avoid;border:none;} body{background:#fff;}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>📦 단어 상자 사용 설명서</h1>
+  <p class="lead">초등학생 영어 <b>단어시험 대비</b>용 가족 단어장이에요. 처음 쓰는 분도 순서대로 따라 하면 10분 안에 시작할 수 있게 적었어요.</p>
+  <div class="top-links"><a class="btn" href="/">단어 상자 열기</a><a class="btn soft" href="#start">처음 시작하기</a><a class="btn soft" href="#faq">문제 해결</a></div>
+</div></header>
+
+<div class="wrap">
+<nav class="toc"><b>목차</b><ol>
+  <li><a href="#about">단어 상자는 어떤 앱인가요?</a></li>
+  <li><a href="#privacy">우리 아이 정보는 안전한가요?</a></li>
+  <li><a href="#start">처음 시작하기 (우리 가정 만들기)</a></li>
+  <li><a href="#devices">다른 기기 연결 · 홈 화면에 설치</a></li>
+  <li><a href="#kids">아이 이름 · 여러 아이</a></li>
+  <li><a href="#add">단어 넣기 (직접 · 사진 · 파일)</a></li>
+  <li><a href="#today">오늘의 학습 (5단계 복습 상자)</a></li>
+  <li><a href="#practice">자유 연습 · 게임</a></li>
+  <li><a href="#exam">시험 대비 (시험일 · 시험지 인쇄)</a></li>
+  <li><a href="#stats">기록 보기</a></li>
+  <li><a href="#settings">설정 한눈에 보기</a></li>
+  <li><a href="#gemini">제미나이 API 키 넣기 (AI 기능)</a></li>
+  <li><a href="#sheet">구글 시트 직접 보기·고치기</a></li>
+  <li><a href="#faq">자주 묻는 질문 · 문제 해결</a></li>
+  <li><a href="#admin">관리자용 안내</a></li>
+</ol></nav>
+
+<section id="about">
+  <h2>📦 1. 단어 상자는 어떤 앱인가요?</h2>
+  <p>학교 영어 단어시험을 앞두고, 아이가 <b>새로 배운 단어를 먼저, 자주</b> 연습하고 시험 날까지 잊지 않게 도와주는 앱이에요.</p>
+  <div class="grid">
+    <div class="card"><div class="t">✍️ 쉬운 단어 입력</div><div class="d">영어만 적으면 뜻·쉬운 예문·발음을 자동으로 채워요. 교과서를 사진으로 찍어도 돼요.</div></div>
+    <div class="card"><div class="t">🎯 시험 대비</div><div class="d">시험일을 정하면 D-day가 뜨고, 시험이 다가온 단원 단어를 집중해서 내요. 시험지도 인쇄할 수 있어요.</div></div>
+    <div class="card"><div class="t">🔁 똑똑한 복습</div><div class="d">맞힌 단어는 점점 띄엄띄엄, 틀린 단어는 다음 날 다시 나와요.</div></div>
+    <div class="card"><div class="t">🔊 원어민 발음</div><div class="d">어느 기기에서나 같은 서버 음성으로 들려줘요. 목소리·속도를 고를 수 있어요.</div></div>
+    <div class="card"><div class="t">📗 내 구글 시트에 저장</div><div class="d">단어와 기록은 우리 가정 구글 시트에 쌓여요. 시트에서 직접 보고 고칠 수도 있어요.</div></div>
+    <div class="card"><div class="t">📱 휴대폰·태블릿·PC</div><div class="d">어느 기기든 인터넷 브라우저로 열고, 홈 화면에 앱처럼 설치할 수 있어요.</div></div>
+  </div>
+  <p>화면 아래(PC는 왼쪽) 메뉴는 <b>🏠 홈 · 🎯 연습 · 📚 단어장 · 📈 기록</b> 네 가지예요. 오른쪽 위 <b>⚙️</b>가 설정, <b>🔄</b>는 시트에서 다시 불러오기예요.</p>
+</section>
+
+<section id="privacy">
+  <h2>🔒 2. 우리 아이 정보는 안전한가요?</h2>
+  <p>단어 상자는 여러 가정이 <b>사이트 하나</b>를 같이 쓰지만, 데이터는 <b>가정마다 자기 구글 시트</b>에 따로 저장돼요.</p>
+  <ul>
+    <li><b>다른 가정은 우리 아이 정보를 볼 수 없어요.</b> 앱은 <b>가정 코드</b>가 맞는 기기에만 그 가정의 시트를 열어 줘요. 다른 가정의 코드로는 우리 시트에 닿을 방법이 없어요.</li>
+    <li><b>시트를 공개 공유할 필요가 없어요.</b> 시트에 붙여넣은 '연결 코드'가 이 사이트의 요청만 받아서 저장해요. 연결 코드는 처음 연결한 사이트에만 묶여서, 주소를 알아도 다른 곳에서는 쓸 수 없어요.</li>
+    <li><b>가정 코드는 우리 집 열쇠예요.</b> 가족에게만 알려 주세요. 혹시 다른 사람에게 알려졌다면 <span class="menu">설정 → 🏠 우리 가정 → 코드 바꾸기</span>를 누르면 예전 코드는 바로 못 쓰게 돼요.</li>
+  </ul>
+  <div class="note"><b>솔직하게 알려드려요.</b> 사이트를 운영하는 <b>관리자</b>는 기술적으로는 서버를 통해 각 가정 시트에 접근할 수 있는 위치에 있어요. 관리자 화면에는 가정별 <b>개수(단어 수, 아이 수, 최근 학습 수)</b>만 나오고 단어·아이 이름 같은 내용은 나오지 않게 만들었지만, 이런 구조라는 점을 알고 쓰시면 좋겠어요. 걱정되면 언제든 시트를 지우거나 연결을 끊을 수 있어요(<a href="#faq-leave">방법</a>).</div>
+</section>
+
+<section id="start">
+  <h2>🏠 3. 처음 시작하기 — 우리 가정 만들기</h2>
+  <p>준비물: <b>관리자에게 받은 초대 코드(6자리)</b>, <b>구글 계정</b>. 처음 한 번만 하면 되고, <b>PC에서 하는 게 가장 편해요.</b> (휴대폰도 되지만 Apps Script 화면이 작아요)</p>
+
+  <h3>① 초대 코드 넣기</h3>
+  <ol class="steps">
+    <li>관리자에게 받은 <b>초대 링크</b>를 열어요. 링크가 없다면 <a href="/">단어 상자</a>를 열고 <b>✉️ 초대 코드로 새 가정 만들기</b>를 누른 뒤 코드를 넣어요.</li>
+    <li><b>가정 이름</b>을 적어요. (예: <code>민준이네</code>) 나중에 바꿀 수 있어요.</li>
+  </ol>
+
+  <h3>② 우리 가정 구글 시트 연결하기</h3>
+  <p>화면에 <b>시트 사본으로 (쉬움)</b> / <b>빈 시트로</b> 두 가지가 보이면 '사본'을 추천해요. 사본 링크가 없으면 '빈 시트' 방법만 보여요.</p>
+
+  <details open><summary>방법 A. 시트 사본으로 (쉬움)</summary>
+  <ol class="steps">
+    <li><b>📗 단어 상자 시트 사본 만들기</b>를 눌러요. 구글 로그인 후 <b>사본 만들기</b> 버튼을 누르면 내 구글 드라이브에 시트가 생겨요. 연결 코드가 이미 들어 있어요.</li>
+    <li>열린 사본에서 메뉴 <span class="menu">확장 프로그램 → Apps Script</span>를 눌러요.</li>
+    <li>아래 <a href="#deploy">'배포하기'</a> 순서대로 진행해요.</li>
+  </ol></details>
+
+  <details><summary>방법 B. 빈 시트로</summary>
+  <ol class="steps">
+    <li><a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>를 열어 새 구글 시트를 만들어요. 시트 이름은 아무거나 괜찮아요. (예: <code>민준 영어 단어</code>)</li>
+    <li>메뉴 <span class="menu">확장 프로그램 → Apps Script</span>를 눌러요. 새 창이 열려요.</li>
+    <li>단어 상자 화면의 <b>📋 연결 코드 복사</b>를 누르고, Apps Script 편집기에 원래 있던 <code>function myFunction() {…}</code>를 <b>모두 지운 뒤 붙여넣어요.</b></li>
+    <li>위쪽 <b>💾 저장</b>(또는 <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd>)을 눌러요.</li>
+    <li>아래 <a href="#deploy">'배포하기'</a> 순서대로 진행해요.</li>
+  </ol></details>
+
+  <h3 id="deploy">③ 배포하기 (웹 앱 URL 받기)</h3>
+  <ol class="steps">
+    <li>Apps Script 화면 오른쪽 위 파란 <b>배포</b> 버튼 → <b>새 배포</b>를 눌러요.</li>
+    <li>'유형 선택' 옆 <b>⚙️(톱니바퀴)</b> → <b>웹 앱</b>을 골라요.</li>
+    <li>설정을 이렇게 맞춰요.
+      <table><tr><th>항목</th><th>선택</th></tr>
+        <tr><td>설명</td><td>아무거나 (예: 단어상자)</td></tr>
+        <tr><td>다음 사용자 인증 정보로 실행</td><td><b>나</b></td></tr>
+        <tr><td>액세스 권한이 있는 사용자</td><td><b>모든 사용자</b> ← 꼭 이걸로!</td></tr></table></li>
+    <li><b>배포</b>를 누르고 <b>액세스 승인</b> → 내 구글 계정을 골라요.</li>
+    <li><b>'Google에서 확인하지 않은 앱'</b> 경고가 나오면 왼쪽 아래 <b>고급</b> → <b>(프로젝트 이름)(으)로 이동(안전하지 않음)</b> → <b>허용</b>을 눌러요. 내가 방금 붙여넣은 스크립트라서 나오는 경고예요.</li>
+    <li>마지막 화면의 <b>웹 앱 URL</b>(<code>https://script.google.com/macros/s/…/exec</code>)을 <b>복사</b>해요.</li>
+    <li>단어 상자 화면 아래 칸에 붙여넣고 <b>가정 만들기</b>를 눌러요. 10초쯤 기다리면 시트에 탭(단어·학습·기록·단원·설정)이 자동으로 생겨요.</li>
+  </ol>
+  <div class="warn"><b>'액세스 권한'이 '모든 사용자'인지 꼭 확인하세요.</b> '나만'으로 하면 "스크립트에 접근할 수 없어요" 오류가 나요. 고치려면 <span class="menu">배포 → 배포 관리 → ✏️ 수정</span>에서 액세스를 바꾸고 <b>버전: 새 버전</b>으로 다시 배포해요.</div>
+
+  <h3>④ 가정 코드 보관하고 시작하기</h3>
+  <p>'준비 완료!' 화면에 <b>가정 코드</b>(10자리)가 나와요. <b>📋 코드 복사</b>나 <b>🔗 연결 링크 복사</b>로 가족에게 보내 두면 다른 기기에서 쓸 수 있어요. <b>시작하기</b>를 누르고 공부할 아이 이름을 적으면 끝!</p>
+  <div class="tip"><b>가정 코드를 잃어버려도 괜찮아요.</b> 연결된 기기의 <span class="menu">설정 → 🏠 우리 가정</span>에서 언제든 다시 볼 수 있어요.</div>
+</section>
+
+<section id="devices">
+  <h2>📱 4. 다른 기기 연결 · 홈 화면에 설치</h2>
+  <h3>아이 태블릿·다른 휴대폰에서 같이 쓰기</h3>
+  <ul>
+    <li><b>가장 쉬운 방법:</b> 연결 링크(<code>…/#join=가정코드</code>)를 그 기기로 보내서 열기만 하면 바로 연결돼요.</li>
+    <li><b>코드로:</b> 단어 상자를 열고 <b>🔑 가정 코드로 연결하기</b> → 10자리 코드 입력. 하이픈(-)은 넣어도 빼도 돼요.</li>
+  </ul>
+  <p>모든 기기가 같은 시트를 쓰기 때문에, 한 기기에서 넣은 단어와 공부 기록이 다른 기기에도 그대로 보여요. (안 보이면 오른쪽 위 🔄)</p>
+  <h3>홈 화면에 앱처럼 설치하기</h3>
+  <table>
+    <tr><th>아이폰·아이패드</th><td><b>사파리</b>로 열기 → 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b></td></tr>
+    <tr><th>안드로이드</th><td><b>크롬</b>으로 열기 → 오른쪽 위 <b>⋮</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></td></tr>
+    <tr><th>PC (크롬·엣지)</th><td>주소창 오른쪽의 <b>설치(⊕)</b> 아이콘</td></tr>
+  </table>
+  <div class="note"><b>아이폰 참고:</b> 홈 화면 앱과 사파리는 저장 공간이 따로라서, 홈 화면 앱을 처음 열면 가정 코드를 한 번 더 넣어야 할 수 있어요.</div>
+</section>
+
+<section id="kids">
+  <h2>👧 5. 아이 이름 · 여러 아이</h2>
+  <ul>
+    <li>처음 열면 아이 이름을 물어봐요. <span class="menu">설정 → 👧 아이 관리</span>에서 이름을 바꾸거나 <b>아이를 더 추가</b>할 수 있어요.</li>
+    <li>아이가 둘 이상이면 왼쪽 위 <b>아바타(이름)</b>를 눌러 공부할 아이를 바꿔요. 단어장은 같이 쓰고, <b>학습 단계·기록·학습 설정은 아이마다 따로</b>예요.</li>
+    <li>아이를 지워도 그 아이의 기록은 시트에 남아 있어요.</li>
+  </ul>
+</section>
+
+<section id="add">
+  <h2>✍️ 6. 단어 넣기</h2>
+  <p><b>📚 단어장 → ＋ 단어 넣기</b>를 눌러요. 세 가지 방법이 있어요.</p>
+  <h3>① 직접 입력</h3>
+  <p>한 줄에 하나씩 적어요. 뜻을 같이 적어도 되고, 영어만 적으면 뜻을 자동으로 찾아요. 쉼표로 여러 개를 한 줄에 적어도 돼요.</p>
+<pre>apple
+banana 바나나
+get up - 일어나다
+cat, dog, bird</pre>
+  <ul>
+    <li><b>단원</b> 칸에 <code>3단원</code>처럼 적으면 단원별로 모아 보고, 단원별 시험일·시험지를 만들 수 있어요.</li>
+    <li>이미 있는 단어는 자동으로 빠져요(중복 제외).</li>
+    <li>뜻·쉬운 예문(8단어 이하)·예문 뜻·발음기호를 자동으로 채워요. 한 번에 아주 많이 넣으면 일부는 <b>앱을 쓰는 동안 뒤에서 조금씩</b> 채워져요.</li>
+    <li>자동 뜻이 어색하면 단어장에서 단어를 눌러 고칠 수 있어요.</li>
+  </ul>
+  <h3>② 사진으로 <small>(제미나이 키 필요)</small></h3>
+  <ol class="steps">
+    <li><b>사진으로</b> 탭 → <b>📷 사진 찍기</b>(휴대폰) 또는 <b>🖼 앨범에서</b>.</li>
+    <li>교과서·학습지·시험지에서 찾은 단어가 <b>체크 목록</b>으로 나와요. 기본으로 모두 체크돼 있어요.</li>
+    <li>필요 없는 단어는 체크를 빼고, 뜻이 이상하면 고친 뒤 <b>단어장에 담기</b>.</li>
+  </ol>
+  <h3>③ 백업 파일 (JSON)</h3>
+  <p>예전 앱에서 옮긴 기록 파일(<code>.json</code>)을 넣을 때 써요. <b>기존 단어에 추가하기</b> 또는 <b>기존 단어 삭제하고 추가하기</b>를 고를 수 있어요. 삭제하고 추가하기는 한 번 더 경고 창이 나와요. (아이·설정·시험일은 그대로 두고 단어·학습·기록만 지워요)</p>
+</section>
+
+<section id="today">
+  <h2>📅 7. 오늘의 학습 — 5단계 복습 상자</h2>
+  <p><b>🏠 홈 → 오늘의 학습</b>을 누르면, 그날 볼 <b>새 단어</b>와 <b>복습할 단어</b>를 알아서 골라 줘요.</p>
+  <div class="boxes"><span>새 단어</span><span>1단계<br>1일 뒤</span><span>2단계<br>2일 뒤</span><span>3단계<br>4일 뒤</span><span>4단계<br>7일 뒤</span><span>5단계<br>14일 뒤</span><span>⭐ 마스터</span></div>
+  <ul>
+    <li><b>맞히면</b> 한 단계 올라가고, 다음 복습일이 점점 멀어져요. (간격은 설정에서 바꿀 수 있어요)</li>
+    <li><b>틀리면</b> 1단계로 돌아가서 다음 날 다시 나와요.</li>
+    <li>단계가 오를수록 문제가 어려워져요. 기본은 뜻 고르기 → 섞어서 고르기 → 철자 타일 → 받아쓰기.</li>
+    <li><b>새 단어 순서:</b> 기본은 '새로 넣은 단어 먼저'예요. 이번 주 시험 단어를 넣으면 그 단어부터 나와요. 설정에서 '랜덤'으로 바꿀 수 있어요.</li>
+    <li>여러 기기에서 해도 기록이 합쳐져요. 다른 기기에서 이미 끝냈으면 '오늘 할 일 끝!'이 보여요.</li>
+  </ul>
+  <div class="tip"><b>PC 키보드 단축키:</b> 보기 고르기 <kbd>1</kbd>~<kbd>4</kbd>, 다음 <kbd>Enter</kbd>, 다시 듣기 <kbd>Space</kbd>, 그만하기 <kbd>Esc</kbd>.</div>
+</section>
+
+<section id="practice">
+  <h2>🎯 8. 자유 연습 · 게임</h2>
+  <p><b>🎯 연습</b> 탭에서 단원·개수·순서를 고르고 원하는 방식을 눌러요. 자유 연습은 복습 단계를 바꾸지 않아서 마음껏 해도 돼요.</p>
+  <table>
+    <tr><th>방식</th><th>설명</th></tr>
+    <tr><td>🃏 카드 뒤집기</td><td>영어를 보고 뜻을 떠올린 뒤 뒤집어 확인, 스스로 알았는지/몰랐는지 표시</td></tr>
+    <tr><td>🔤 뜻 고르기</td><td>영어 단어를 보고 알맞은 뜻 고르기</td></tr>
+    <tr><td>💬 영어 고르기</td><td>뜻을 보고 알맞은 영어 고르기</td></tr>
+    <tr><td>👂 듣고 고르기</td><td>소리만 듣고 알맞은 뜻 고르기</td></tr>
+    <tr><td>🧩 철자 타일</td><td>뜻을 보고 알파벳 타일을 순서대로 놓기. 3단어 이상 표현은 단어 타일로 순서 맞추기.<br><b>⌨️ 키보드로</b> 버튼을 누르면 타일 대신 <b>키보드로 입력</b>할 수 있어요(휴대폰·태블릿 화면 키보드도 돼요). 친 글자가 차례로 칸에 들어가고, 타일에 없는 글자는 무시돼요. 한 번 켜면 그 기기에서 계속 키보드 방식으로 나와요. PC에서는 타일 모드에서도 그냥 키보드를 치면 타일이 놓여요.</td></tr>
+    <tr><td>✏️ 받아쓰기</td><td>소리를 듣고 철자를 직접 쓰기</td></tr>
+    <tr><td>🎴 짝꿍 찾기</td><td>영어-뜻 카드 짝을 빨리 맞추는 게임</td></tr>
+    <tr><td>🎤 따라 말하기</td><td>마이크로 단어를 말하면 맞는지 확인 (크롬·사파리 등 음성 인식되는 브라우저만)</td></tr>
+    <tr><td>🎲 섞어서</td><td>단어마다 단계에 맞는 방식으로 자동 출제</td></tr>
+    <tr><td>📝 단어 시험</td><td>학교 시험처럼 뜻(또는 소리)을 보고 영어를 쓰고, 끝나면 점수 확인</td></tr>
+  </table>
+  <p><b>자주 틀리는 단어만</b>을 켜면 정답률 70% 미만인 단어로만 연습해요.</p>
+</section>
+
+<section id="exam">
+  <h2>📝 9. 시험 대비</h2>
+  <h3>시험일 정하기</h3>
+  <ol class="steps">
+    <li><b>📚 단어장</b>에서 위쪽 단원 칩(예: <code>3단원</code>)을 눌러요.</li>
+    <li><b>📅 시험일 정하기</b> → 날짜 고르고 저장.</li>
+  </ol>
+  <ul>
+    <li>홈에 <b>D-day 카드</b>가 생기고, 그 단원 단어 수·마스터 수를 보여줘요.</li>
+    <li><b>시험 단원 집중</b>(기본 켜짐): 시험 7일 전부터 그 단원 단어를 하루 제한 없이 오늘의 학습에 모두 넣어요. 며칠 전부터 할지 설정에서 바꿀 수 있어요.</li>
+    <li>홈의 <b>📝 시험 연습</b>은 그 단원으로 바로 단어 시험을 봐요.</li>
+  </ul>
+  <h3>시험지 인쇄</h3>
+  <p>홈의 <b>🖨 시험지</b> 또는 단어장 단원의 <b>🖨 시험지</b> → 문제 방식(뜻 보고 영어 쓰기 / 영어 보고 뜻 쓰기 / 섞기)·순서·답지 포함 여부를 고르고 인쇄해요. PDF로 저장해도 돼요.</p>
+</section>
+
+<section id="stats">
+  <h2>📈 10. 기록 보기</h2>
+  <ul>
+    <li>공부한 날 달력, 연속 학습일(🔥), 경험치·레벨, 단계별 단어 수를 보여줘요.</li>
+    <li>단원별 진행률과 문제 방식별 정답률로 약한 부분을 찾을 수 있어요.</li>
+    <li>모든 기록은 시트의 <b>기록</b> 탭에도 한 줄씩 쌓여요.</li>
+  </ul>
+</section>
+
+<section id="settings">
+  <h2>⚙️ 11. 설정 한눈에 보기</h2>
+  <p>오른쪽 위 <b>⚙️</b>. 부모님 비밀번호를 정했다면 먼저 비밀번호를 물어요.</p>
+  <table>
+    <tr><th>묶음</th><th>할 수 있는 것</th></tr>
+    <tr><td>🔊 소리 (이 기기만)</td><td>발음 소리 종류(서버 음성 추천 / 사전 녹음 / 기기 목소리), 서버 목소리 12가지, 읽는 속도, 자동 읽기, 효과음·진동, 글자 크기. 바꾸면 바로 샘플을 들려줘요.</td></tr>
+    <tr><td>👧 아이 관리</td><td>아이 추가·이름 바꾸기·삭제</td></tr>
+    <tr><td>🔀 출제 순서</td><td>새로 넣은 단어 먼저 / 랜덤</td></tr>
+    <tr><td>📅 시험 대비</td><td>시험 단원 집중 켜기, 며칠 전부터</td></tr>
+    <tr><td>📚 학습량</td><td>하루 새 단어 수(기본 5), 하루 최대 복습 수(기본 20)</td></tr>
+    <tr><td>⏱ 복습 간격</td><td>단계별 다음 복습까지 날짜, 마스터 후 복습</td></tr>
+    <tr><td>🧩 단계별 문제 방식</td><td>1~5단계마다 어떤 문제로 낼지</td></tr>
+    <tr><td>⚙️ 문제 풀이</td><td>보기 개수, 틀린 단어 다시 내기, 자동 넘기기, 예문·발음기호 보이기</td></tr>
+    <tr><td>🏠 우리 가정</td><td>가정 이름, <b>가정 코드 보기·복사·보내기·바꾸기</b>, <b>제미나이 API 키</b>, 오늘 사용량, 이 기기 연결 해제</td></tr>
+    <tr><td>👪 부모 관리</td><td><b>부모님 비밀번호(숫자 4자리)</b>: 단어 추가·수정·삭제, 시험일, 설정, 시트 바꾸기를 잠가요. 지금 연결된 시트 열기, 다른 시트로 바꾸기.</td></tr>
+  </table>
+  <p>학습 설정은 <b>지금 고른 아이</b>에게, 소리·글자 크기는 <b>이 기기</b>에만 적용돼요. 맨 아래 <b>저장</b>을 눌러야 반영돼요.</p>
+</section>
+
+<section id="gemini">
+  <h2>🤖 12. 제미나이 API 키 넣기 (AI 기능)</h2>
+  <p>뜻·쉬운 예문 자동 만들기와 <b>사진으로 단어 넣기</b>는 구글의 AI(제미나이)를 써요. 각 가정이 <b>자기 키</b>를 넣으면 <b>우리 구글 계정의 무료 사용량</b>으로 쓰고, 다른 가정과 나눠 쓰지 않아요.</p>
+  <div class="note"><b>키가 없어도 앱은 쓸 수 있어요.</b> 뜻은 번역기로 찾고, 예문 자동 만들기와 사진 인식만 꺼져요.</div>
+  <ol class="steps">
+    <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio (aistudio.google.com/apikey)</a>에 구글 계정으로 로그인해요. 처음이면 약관에 동의해요.</li>
+    <li><b>API 키 만들기(Create API key)</b>를 눌러요. 프로젝트를 고르라고 하면 기본값이나 새 프로젝트를 골라요.</li>
+    <li>만들어진 키(보통 <code>AIza</code>로 시작하는 긴 글자)를 <b>복사</b>해요.</li>
+    <li>단어 상자 <span class="menu">설정 → 🏠 우리 가정 → 제미나이 API 키</span> 칸에 붙여넣고 <b>저장</b>. 앱이 구글에 키가 맞는지 확인한 뒤 저장해요. <b>AI 켜짐</b>이 보이면 성공!</li>
+  </ol>
+  <ul>
+    <li>무료 사용량 범위와 조건은 구글 정책에 따라 바뀔 수 있어요. 결제 정보를 등록하지 않으면 무료 범위 안에서만 돌아가요.</li>
+    <li>키는 서버에 저장되고 화면에는 앞뒤 몇 글자만 보여요. 키를 지우려면 같은 곳의 <b>삭제</b>, 키가 새어 나간 것 같으면 AI Studio에서 그 키를 삭제하고 새로 만들어 넣어요.</li>
+    <li>"하루 사용량을 넘었다"는 오류가 나면 다음 날 다시 돼요. 그동안 뜻은 번역기로 찾아요.</li>
+  </ul>
+</section>
+
+<section id="sheet">
+  <h2>📗 13. 구글 시트 직접 보기·고치기</h2>
+  <p><span class="menu">설정 → 👪 부모 관리 → 지금 연결된 시트 열기</span>로 시트를 열 수 있어요. 탭은 이렇게 생겼어요.</p>
+  <table>
+    <tr><th>탭</th><th>내용</th><th>직접 고쳐도 되나요?</th></tr>
+    <tr><td>단어</td><td>id·영단어·뜻·단원·예문·발음기호·음성URL·등록일·예문뜻</td><td>✅ 뜻·단원·예문은 고쳐도 돼요. <b>B열(영단어)만 적은 새 줄</b>을 추가하면 다음에 앱을 열 때 id·뜻을 자동으로 채워요. <b>id(A열)는 바꾸지 마세요.</b></td></tr>
+    <tr><td>학습</td><td>아이별 단어 단계·정답/오답 수·다음 복습일</td><td>⚠️ 가능하면 그대로 두세요</td></tr>
+    <tr><td>기록</td><td>문제를 풀 때마다 한 줄씩</td><td>⚠️ 지우면 통계가 바뀌어요</td></tr>
+    <tr><td>단원</td><td>단원 이름·시험일(YYYY-MM-DD)·메모</td><td>✅ 시험일을 여기 적어도 돼요</td></tr>
+    <tr><td>설정</td><td>아이 목록·학습 설정·비밀번호(암호화)</td><td>❌ 고치지 마세요</td></tr>
+  </table>
+  <p>시트에서 고친 뒤 앱 오른쪽 위 <b>🔄</b>를 누르면 반영돼요.</p>
+  <div class="warn"><b>Apps Script의 연결 코드를 지우거나 배포를 삭제하면</b> 앱이 시트에 저장하지 못해요. 실수로 지웠다면 3장의 순서로 다시 붙여넣고 배포한 뒤, <span class="menu">설정 → 부모 관리 → 다른 시트로</span>에 새 웹 앱 URL을 넣어요.</div>
+</section>
+
+<section id="faq">
+  <h2>🛟 14. 자주 묻는 질문 · 문제 해결</h2>
+  <details><summary>"시트 연결 스크립트에 접근할 수 없어요"라고 나와요</summary>
+    <p>배포할 때 <b>액세스 권한이 '모든 사용자'</b>가 아니어서 그래요. Apps Script → <span class="menu">배포 → 배포 관리 → ✏️</span> → 액세스 '모든 사용자', 버전 '새 버전' → 배포. URL이 그대로면 다시 넣을 필요 없어요. 학교·회사 구글 계정(Workspace)은 관리자 정책 때문에 '모든 사용자'가 안 보일 수 있어요. 그럴 땐 <b>개인 gmail 계정</b>으로 시트를 만들어 주세요.</p></details>
+  <details><summary>"이 시트는 이미 다른 가정에 연결돼 있어요"</summary>
+    <p>한 시트(연결 코드)는 한 가정만 쓸 수 있어요. 새 시트를 만들어 연결 코드를 붙여넣어 주세요. 사본을 만들었는데도 이 메시지가 나오면 관리자에게 알려 주세요.</p></details>
+  <details><summary>"이 시트는 이미 다른 단어 상자에 연결돼 있어요"</summary>
+    <p>그 시트가 예전에 다른 곳에 연결된 적이 있어요. Apps Script 편집기 위쪽 함수 목록에서 <code>resetConnection</code>을 골라 <b>▶ 실행</b>하면 연결이 풀려요. 그다음 다시 연결해요.</p></details>
+  <details><summary>소리가 안 나요</summary>
+    <ul>
+      <li>휴대폰 <b>무음(진동) 모드</b>와 미디어 음량을 확인해요. 아이폰은 옆면 무음 스위치가 켜져 있으면 소리가 안 날 수 있어요.</li>
+      <li>화면을 한 번 터치한 뒤 다시 눌러 보세요. 브라우저는 사용자가 화면을 누르기 전에는 소리를 막아요.</li>
+      <li><span class="menu">설정 → 🔊 소리 → ▶ 들어보기</span> 옆에 어떤 소리로 재생됐는지 나와요. 서버 음성이 안 되면 자동으로 사전 녹음 → 기기 목소리 순서로 대신 읽어요.</li>
+      <li>"오늘 새 서버 음성을 다 썼어요"는 가정별 하루 한도예요. 이미 들어 본 단어는 계속 서버 음성으로 나오고, 새 단어는 다음 날부터 서버 음성이 돼요.</li>
+    </ul></details>
+  <details><summary>다른 기기에서 넣은 단어가 안 보여요</summary>
+    <p>오른쪽 위 <b>🔄</b>를 눌러요. 그래도 다르면 두 기기의 <span class="menu">설정 → 🏠 우리 가정</span> 이름이 같은지 확인해요. 다르면 다른 가정에 연결된 거예요.</p></details>
+  <details><summary>가정 코드를 다른 사람이 알게 됐어요 / 기기를 잃어버렸어요</summary>
+    <p><span class="menu">설정 → 🏠 우리 가정 → 코드 바꾸기</span>. 예전 코드는 바로 못 쓰게 되고, 우리 가족 기기는 새 코드로 다시 연결하면 돼요.</p></details>
+  <details><summary>"저장된 가정 코드가 맞지 않아요"가 나와요</summary>
+    <p>다른 기기에서 코드를 바꿨거나, 관리자가 등록을 지운 경우예요. 새 코드로 다시 연결해 주세요.</p></details>
+  <details><summary>"이 가정은 지금 사용이 멈춰 있어요"</summary>
+    <p>관리자가 잠시 사용을 멈춘 상태예요. 관리자에게 문의해 주세요. 시트의 데이터는 그대로 있어요.</p></details>
+  <details><summary>부모님 비밀번호를 잊어버렸어요</summary>
+    <p>시트의 <b>설정</b> 탭에서 항목이 <code>pin</code>인 줄의 <b>값(B열)을 지우면</b> 비밀번호가 꺼져요. 그다음 앱에서 새로 정하면 돼요.</p></details>
+  <details><summary>단어를 아주 많이 넣었더니 뜻이 "(뜻을 입력해 주세요)"로 나와요</summary>
+    <p>한 번에 찾을 수 있는 양이 정해져 있어서 나머지는 앱을 쓰는 동안 뒤에서 30개씩 채워요. 잠시 쓰다가 🔄를 눌러 보세요. 계속 비어 있으면 단어장에서 직접 적어 주세요.</p></details>
+  <details><summary>무료인가요? 비용이 드나요?</summary>
+    <p>가정이 내는 비용은 없어요. 시트는 내 구글 드라이브를 쓰고, 제미나이는 우리 가정 키의 무료 사용량으로 써요. 사이트(서버·음성)는 관리자가 무료 한도 안에서 운영해요.</p></details>
+  <details id="faq-leave"><summary>그만 쓰고 싶어요 / 데이터를 지우고 싶어요</summary>
+    <ol>
+      <li>각 기기에서 <span class="menu">설정 → 🏠 우리 가정 → 이 기기 연결 해제</span>.</li>
+      <li>Apps Script에서 <span class="menu">배포 → 배포 관리 → 보관(삭제)</span>하면 더 이상 아무도 시트에 저장할 수 없어요.</li>
+      <li>구글 드라이브에서 시트를 지우면 모든 데이터가 사라져요.</li>
+      <li>관리자에게 등록 삭제를 부탁하면 사이트에 남은 가정 정보(이름·연결 주소·키)도 지워져요.</li>
+    </ol></details>
+</section>
+
+<section id="admin">
+  <h2>🛡 15. 관리자용 안내</h2>
+  <p>이 장은 사이트를 운영하는 분(Cloudflare에 배포한 사람)을 위한 내용이에요.</p>
+
+  <h3>관리자 비밀번호와 관리자 가정</h3>
+  <ul>
+    <li>Cloudflare <span class="menu">Workers → wordbox → 설정 → 변수 및 비밀</span>의 <code>APP_PASSWORD</code>(비밀)가 <b>관리자 비밀번호</b>예요. 예전처럼 가족 모두가 넣는 비밀번호가 아니고, 이제는 <b>관리자 메뉴용</b>이에요.</li>
+    <li>예전(v6)에 쓰던 연결은 <b>관리자 비밀번호가 저장된 기기로 처음 열 때</b> 자동으로 '관리자 가정'으로 옮겨져요. 단어·기록은 같은 시트를 그대로 써요.</li>
+    <li>관리자의 새 기기는 시작 화면 아래 <b>관리자 로그인</b>에 비밀번호를 넣으면 관리자 가정에 연결돼요.</li>
+    <li>사이트를 새로 만든 경우(가정이 하나도 없을 때)는 시작 화면의 <b>처음 시작하기 (관리자)</b>로 첫 가정을 만들면 관리자 가정이 돼요. 이때 <code>APP_PASSWORD</code>가 있으면 그 비밀번호를 물어요. <b>APP_PASSWORD는 꼭 정해 두세요.</b> 없으면 처음 접속한 사람이 관리자가 될 수 있고, 관리자 메뉴도 비밀번호 없이 열려요.</li>
+    <li>관리자 가정만 사이트 기본 제미나이 키(<code>GEMINI_API_KEY</code>)를 쓸 수 있어요. 다른 가정은 자기 키를 넣어야 AI 기능이 켜져요.</li>
+  </ul>
+
+  <h3>관리자 메뉴 (설정 ⚙️ 옆 🛡)</h3>
+  <table>
+    <tr><th>초대 현황</th><td>메모를 적고 <b>＋ 초대 코드</b> → 6자리 코드가 생기고 초대 링크가 복사돼요. 코드 하나로 한 가정만 만들 수 있어요. 대기/사용됨, 어느 가정이 언제 썼는지 보여요. 안 쓴 코드는 삭제할 수 있어요.</td></tr>
+    <tr><th>가정 사용 현황</th><td>가정별 마지막 접속일, 단어 수, 아이 수, 최근 7일 푼 문제 수, 마지막 학습일, 오늘/7일 사용량(요청·AI·사진·새 음성), AI 키 여부. <b>개수만</b> 보여요. <b>사용 멈추기</b>(잠시 차단)와 <b>등록 삭제</b>(사이트에서 지움, 그 가정 시트는 남음)를 할 수 있어요.</td></tr>
+    <tr><th>사이트</th><td>새 가정용 <b>시트 사본 링크</b>(템플릿) 설정, 무료 한도 메모</td></tr>
+  </table>
+  <p>사용량은 서버 저장 횟수를 아끼려고 모았다가 몇 분에 한 번 기록하는 <b>대략적인 수치</b>예요.</p>
+
+  <h3>템플릿 시트 만들기 (새 가정이 '사본 만들기'로 시작하게)</h3>
+  <ol class="steps">
+    <li>관리자 계정으로 <b>새 빈 구글 시트</b>를 만들고 이름을 <code>단어 상자 (사본을 만들어 쓰세요)</code>처럼 정해요.</li>
+    <li><span class="menu">확장 프로그램 → Apps Script</span>에 연결 코드를 붙여넣고 <b>저장만</b> 해요.</li>
+    <li><b>⚠️ 배포하지 말고, 이 사이트에 연결하지도 마세요.</b> 연결하면 그 시트의 연결 코드가 관리자 쪽에 묶여서, 사본을 만든 가정이 연결할 때 오류가 날 수 있어요. 혹시 연결했다면 Apps Script에서 <code>resetConnection</code>을 실행해 풀어 주세요.</li>
+    <li>시트 오른쪽 위 <b>공유 → 일반 액세스: 링크가 있는 모든 사용자 · 뷰어</b>로 바꾸고 링크를 복사해요.</li>
+    <li>🛡 → <b>사이트</b> 탭에 링크를 넣고 저장해요. 앱이 자동으로 '사본 만들기' 링크(<code>…/copy</code>)로 바꿔요.</li>
+  </ol>
+  <p>템플릿에 연결 코드를 새로 바꿔야 할 때(앱 업데이트로 연결 코드가 바뀐 경우)만 템플릿의 Apps Script를 갱신하면 돼요. 이미 만든 가정의 시트에는 영향이 없어요.</p>
+
+  <h3>무료 한도와 설정값</h3>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>제미나이</td><td>가정마다 자기 키 → 사이트 부담 없음</td></tr>
+    <tr><td>서버 음성 (Workers AI)</td><td>가정별 하루 <b>새 음성 400개</b>(기본). 한 번 만든 소리는 캐시해서 다시 써요. 변수 <code>TTS_DAILY</code>(숫자)로 바꿀 수 있어요.</td></tr>
+    <tr><td>KV 저장소</td><td>무료 한도 중 가장 빡빡한 건 '쓰기 하루 1,000번'. 사용량 기록은 모아서 쓰고, 긴 예문 음성은 KV에 저장하지 않게 해 두었어요. 가정은 10곳 안쪽을 권해요.</td></tr>
+    <tr><td>요청당 바깥 호출</td><td>무료 요금제는 요청 하나에 바깥 호출이 50번까지라, 한 번에 찾는 뜻·사전 조회 수를 제한하고 나머지는 뒤에서 채워요.</td></tr>
+  </table>
+  <p>Cloudflare에서 쓰는 변수·바인딩: <code>KV</code>(KV 바인딩, 필수), <code>AI</code>(Workers AI, 서버 음성), <code>APP_PASSWORD</code>(비밀, 관리자 비밀번호), <code>GEMINI_API_KEY</code>(비밀, 관리자 가정용·선택), <code>TTS_DAILY</code>(선택).</p>
+</section>
+
+<footer>단어 상자 v7.0 · 궁금한 점은 초대해 준 관리자에게 물어보세요.</footer>
+</div>
+<a class="back" href="#" title="맨 위로">↑</a>
+</body>
+</html>

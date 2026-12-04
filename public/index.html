@@ -242,6 +242,9 @@ input[type=range]{accent-color:var(--accent);}
 .slot.filled{border:1.5px solid var(--accent);background:#fff;color:var(--accent);}
 .slot.fixed{border:none;min-width:10px;padding:0 1px;}
 .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.tile-kb{max-width:420px;margin:0 auto 14px;} .tile-kb .field{text-align:center;font-size:1.25rem;font-weight:700;letter-spacing:.06em;}
+.shake{animation:shk .3s;} @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.admin-btn{font-size:.95rem;width:32px;height:32px;opacity:.75;}
 .tile{min-width:50px;height:52px;padding:0 12px;border-radius:12px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--sh);font-family:'Nunito',sans-serif;font-size:1.6rem;font-weight:800;transition:transform .08s,border-color .12s;}
 .tile:hover{border-color:var(--accent);}
 .tile:active{transform:scale(.95);}
@@ -431,6 +434,7 @@ window.addEventListener('error', function(e){
       <span class="ver" id="verPill" title="앱 버전"></span>
       <button class="icon-btn" id="reloadBtn" title="시트에서 다시 불러오기">🔄</button>
       <button class="icon-btn" id="settingsBtn" title="설정">⚙️</button>
+      <button class="icon-btn admin-btn hidden" id="adminBtn" title="관리자 메뉴">🛡</button>
     </header>
 
     <section class="view active" id="v-home"><div class="loading"><div class="e">📦</div>단어 상자를 여는 중…</div></section>
@@ -452,7 +456,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '6.6', APP_DATE = '2026-12-04';
+const APP_VERSION = '7.0', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -483,13 +487,13 @@ function shuffle(a){ a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j 
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2500); }
 let busyN = 0;
 function busy(on, label){ busyN = Math.max(0, busyN + (on ? 1 : -1)); if(label) $('#busy').textContent = label; $('#busy').classList.toggle('show', busyN > 0); }
-const KEY_APPKEY = 'wb-appkey', KEY_BRIDGE = 'wb-bridge', KEY_PROFILE = 'wb-profile';
-const API = { key: '', bridge: '' };
-let CFG = { hasTTS:false, hasGemini:false };
+const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-profile', KEY_TILEKB = 'wb-tilekb';
+const API = { key: '', family: '' };
+let CFG = { hasTTS:false, family:null };
 async function api(path, body){
   const opt = { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } };
   if(API.key) opt.headers['x-app-key'] = API.key;
-  if(API.bridge) opt.headers['x-bridge-url'] = API.bridge;
+  if(API.family) opt.headers['x-family'] = API.family;
   if(body) opt.body = JSON.stringify(body);
   let r;
   try{ r = await fetch('/api/' + path, opt); }
@@ -516,6 +520,11 @@ function run(fn, ...a){
     case 'profiles': return api('profiles', Object.assign({ auth }, a[0]));
     case 'ocrImage': return api('ocr', { image:a[0], mime:a[1] }).then(r => r.items);
     case 'fillExamples': return api('examples', {});
+    case 'famRotate': return api('family/rotate', { auth });
+    case 'adminOverview': return api('admin/overview');
+    case 'adminInvite': return api('admin/invite', a[0]);
+    case 'adminFamily': return api('admin/family', a[0]);
+    case 'adminSite': return api('admin/site', a[0]);
     case 'importOld': return api('import', { profile:pid, auth, words:a[0].words, logs:a[0].logs, replace:!!a[1] });
     default: return Promise.reject(new Error('unknown ' + fn));
   }
@@ -715,7 +724,7 @@ function speakTTS(text, rate, times, token, attempt){
 }
 
 function ttsUrl(text, voice){
-  return '/api/tts?r=2&text=' + encodeURIComponent(text) + '&v=' + encodeURIComponent(voice || D.ttsVoice || 'asteria') + (API.key ? '&k=' + encodeURIComponent(API.key) : '');
+  return '/api/tts?r=2&text=' + encodeURIComponent(text) + '&v=' + encodeURIComponent(voice || D.ttsVoice || 'asteria') + (API.family ? '&f=' + encodeURIComponent(API.family) : '');
 }
 /* 음성 파일 목록을 차례로 시도 */
 function playUrls(list, slow, times, token, onFail){
@@ -1121,10 +1130,12 @@ function rTiles(item){
   let tiles = answers.map(t => ({ t, used:false }));
   for(let i = 0; i < 6; i++){ tiles = shuffle(tiles); if(answers.length < 2 || tiles.map(x => x.t).join('|') !== answers.join('|')) break; }
   $('#body').innerHTML = `<div class="q-label">${wordMode ? '단어를 순서대로 놓아요' : '뜻을 보고 철자를 맞춰요'}</div>
-    <div class="big-kor">${esc(w.meaning)}</div>${soundsHtml(false)}<div class="slots" id="slots"></div><div class="tiles" id="tiles"></div>`;
-  $('#foot').innerHTML = `<button class="btn block sec" id="clr">다시 놓기</button>`;
+    <div class="big-kor">${esc(w.meaning)}</div>${soundsHtml(false)}<div class="slots" id="slots"></div>
+    <div class="tile-kb ${lsGet(KEY_TILEKB, false) ? '' : 'hidden'}" id="tkWrap"><input class="field" id="tkIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" placeholder="${wordMode ? '단어를 띄어서 입력해요' : '철자를 입력해요'}"></div>
+    <div class="tiles" id="tiles"></div>`;
+  $('#foot').innerHTML = `<div class="row nw"><button class="btn sec" id="tkTog" title="키보드로 입력">⌨️ ${lsGet(KEY_TILEKB, false) ? '타일로' : '키보드로'}</button><button class="btn grow sec" id="clr">다시 놓기</button></div>`;
   bindSounds($('#body'), w);
-  const draw = () => {
+  let draw = () => {
     $('#slots').innerHTML = slots.map((s, i) => s.fixed !== undefined
       ? `<div class="slot fixed">${s.fixed === ' ' ? '&nbsp;&nbsp;' : esc(s.fixed)}</div>`
       : `<button class="slot ${s.fill >= 0 ? 'filled' : ''}" data-s="${i}">${s.fill >= 0 ? esc(tiles[s.fill].t) : ''}</button>`).join('');
@@ -1151,8 +1162,61 @@ function rTiles(item){
     const last = filled[filled.length - 1];
     if(last && !item.done){ tiles[last.fill].used = false; last.fill = -1; draw(); }
   };
+  /* 키보드로 입력: 친 글자를 남은 타일과 맞춰서 차례로 놓아요 (타일에 없는 글자는 무시) */
+  const tk = $('#tkIn'), clearAll = () => { slots.forEach(s => { if(s.fixed === undefined) s.fill = -1; }); tiles.forEach(t => t.used = false); };
+  const free = slots.filter(x => x.fixed === undefined);
+  const fromInput = () => {
+    if(item.done) return;
+    clearAll();
+    const raw = tk.value;
+    let kept = '', missed = false;
+    if(wordMode){
+      const parts = raw.split(/\s+/), endSp = /\s$/.test(raw);
+      const done = [];
+      parts.forEach((p, k) => {
+        if(!p) return;
+        const complete = endSp || k < parts.length - 1;
+        const i = tiles.findIndex(t => !t.used && norm(t.t) === norm(p));
+        const lastOne = done.length === free.length - 1;
+        if((complete || lastOne) && i >= 0 && done.length < free.length){ tiles[i].used = true; free[done.length].fill = i; done.push(p); }
+        else if(complete){ missed = true; }
+        else kept = p;
+      });
+      tk.value = done.join(' ') + (done.length ? ' ' : '') + kept;
+      if(done.length === free.length) tk.value = done.join(' ');
+    } else {
+      [...raw].forEach(ch => {
+        if(!/[A-Za-z]/.test(ch)) return;
+        const n = free.findIndex(x => x.fill < 0); if(n < 0) return;
+        const i = tiles.findIndex(t => !t.used && t.t.toLowerCase() === ch.toLowerCase());
+        if(i < 0){ missed = true; return; }
+        tiles[i].used = true; free[n].fill = i; kept += ch;
+      });
+      tk.value = kept;
+    }
+    if(missed){ buzz(60); tk.classList.add('shake'); setTimeout(() => tk.classList.remove('shake'), 350); }
+    draw();
+    if(free.every(x => x.fill >= 0)){
+      tk.blur();
+      const built = free.map(x => tiles[x.fill].t);
+      answer(item, built.map(norm).join(' ') === answers.map(norm).join(' '));
+    }
+  };
+  tk.oninput = fromInput;
+  tk.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); } };
+  /* 타일을 눌러 놓거나 뺄 때 입력칸도 맞춰 주기 */
+  const syncInput = () => { if(!$('#tkWrap').classList.contains('hidden')) tk.value = free.filter(x => x.fill >= 0).map(x => tiles[x.fill].t).join(wordMode ? ' ' : '') + (wordMode && free.some(x => x.fill >= 0) && free.some(x => x.fill < 0) ? ' ' : ''); };
+  const _draw = draw;
+  draw = () => { _draw(); if(document.activeElement !== tk) syncInput(); };
+  $('#tkTog').onclick = () => {
+    const on = $('#tkWrap').classList.toggle('hidden') === false;
+    lsSet(KEY_TILEKB, on);
+    $('#tkTog').textContent = '⌨️ ' + (on ? '타일로' : '키보드로');
+    if(on){ syncInput(); tk.focus(); }
+  };
   draw();
-  $('#clr').onclick = () => { if(item.done) return; slots.forEach(s => { if(s.fixed === undefined) s.fill = -1; }); tiles.forEach(t => t.used = false); draw(); };
+  if(lsGet(KEY_TILEKB, false) && isDesk()) setTimeout(() => tk.focus(), 50);
+  $('#clr').onclick = () => { if(item.done) return; clearAll(); tk.value = ''; draw(); if(!$('#tkWrap').classList.contains('hidden')) tk.focus(); };
 }
 function rType(item){
   const w = item.w, isTest = item.mode === 'test', s = S.session, st = ST();
@@ -1520,7 +1584,7 @@ function openAddSheet(tab){
       } else if(tab === 'photo'){
         if(!S.data.hasGemini){
           body.innerHTML = `<div class="card" style="margin-top:14px;"><h2>준비가 필요해요</h2>
-            <p class="sub" style="margin:0;">사진에서 단어를 뽑으려면 Gemini API 키가 필요해요(무료).<br>① <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 API 키 만들기<br>② Cloudflare 대시보드 → wordbox → 설정 → 변수 및 비밀<br>③ 이름 <b>GEMINI_API_KEY</b>, 유형 비밀, 값에 키 붙여넣기 → 배포</p></div>`;
+            <p class="sub" style="margin:0;">사진에서 단어를 뽑으려면 우리 가정의 제미나이 API 키가 필요해요(구글 무료 사용량으로 써요).<br>① <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 <b>API 키 만들기</b><br>② 이 앱의 <b>설정 → 🏠 우리 가정 → 제미나이 API 키</b>에 붙여넣고 저장<br><a href="/guide.html#gemini" target="_blank" rel="noopener">📖 그림으로 자세히 보기</a></p></div>`;
           return;
         }
         const P = S.photo = S.photo || { items:[] };
@@ -1696,6 +1760,129 @@ function fillVoiceSelect(sel){
     : '<option value="">(영어 목소리를 찾지 못했어요)</option>';
 }
 $('#settingsBtn').onclick = () => { if(S.data) requireParent(openSettings); };
+$('#adminBtn').onclick = () => { if(S.data) requireParent(openAdmin); };
+
+/* ---------- 설정 → 우리 가정 ---------- */
+const USE_NAMES = { req:'앱 사용(요청)', words:'넣은 단어', ai:'AI(뜻·예문)', ocr:'사진 인식', ttsNew:'새 서버 음성' };
+async function loadFamilyBox(){
+  const box = $('#famBox'); if(!box) return;
+  let f;
+  try{ f = await api('family/info'); }catch(e){ box.innerHTML = `<div class="set-row"><div class="d">불러오지 못했어요: ${esc(errMsg(e))}</div></div>`; return; }
+  if(!box.isConnected) return;
+  const row = (t, d, c) => `<div class="set-row"><div class="grow"><div class="t">${t}</div>${d ? `<div class="d">${d}</div>` : ''}</div><div class="ctl">${c || ''}</div></div>`;
+  const u = f.usage || {};
+  box.innerHTML = `
+    ${row(`${esc(f.name)} ${f.admin ? '<span class="pill b4">관리자</span>' : ''}`, '가정 이름', '<button class="btn sm sec" id="famRen">이름</button>')}
+    <div class="set-row" style="display:block;"><div class="t">가정 코드</div>
+      <div class="d">다른 기기(아이 태블릿 등)에서 이 코드나 연결 링크로 같은 단어장을 써요. 가족에게만 알려 주세요.</div>
+      ${familyCodeCard(f.code)}
+      <div class="row nw" style="justify-content:flex-end;margin-top:6px;"><button class="btn sm sec" id="famRot">코드 바꾸기</button></div></div>
+    <div class="set-row" style="display:block;"><div class="t">제미나이 API 키 ${f.hasGemini ? '<span class="pill b5">AI 켜짐</span>' : '<span class="pill">AI 꺼짐</span>'}</div>
+      <div class="d">뜻·쉬운 예문 자동 만들기와 사진으로 단어 넣기에 써요. 우리 가정 키를 넣으면 <b>우리 구글 계정의 무료 사용량</b>에서 써요.
+        ${f.geminiOwn ? `지금 키: <b>${esc(f.geminiMasked)}</b>` : f.hasGemini ? '지금은 사이트 기본 키를 쓰고 있어요(관리자 가정).' : '키가 없으면 뜻은 번역기로 찾고, 예문·사진 인식은 꺼져요.'}
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">키 만들기 ↗</a> · <a href="/guide.html#gemini" target="_blank" rel="noopener">방법 보기</a></div>
+      <div class="row nw" style="margin-top:8px;"><input class="field grow" id="famKey" autocomplete="off" spellcheck="false" placeholder="${f.geminiOwn ? '바꿀 때만 새 키 붙여넣기' : 'AIza…로 시작하는 키 붙여넣기'}" style="padding:9px 12px;">
+        <button class="btn sm soft" id="famKeySave">저장</button>${f.geminiOwn ? '<button class="btn sm sec" id="famKeyDel" style="color:var(--bad);">삭제</button>' : ''}</div></div>
+    ${row('오늘 사용량', Object.keys(USE_NAMES).map(k => `${USE_NAMES[k]} <b>${u[k] || 0}</b>${k === 'ttsNew' ? ` / ${f.limits.ttsNew}` : ''}`).join(' · ') + '<br><span class="small muted">대략적인 수치예요. 새 서버 음성은 하루 한도가 있고, 넘으면 사전 녹음·기기 목소리로 읽어요.</span>', '')}
+    ${row('이 기기 연결 해제', '이 기기에서만 우리 가정 연결을 끊어요. 단어·기록은 시트에 그대로 있어요.', '<button class="btn sm sec" id="famOut">해제</button>')}
+    ${row('사용 설명서', '처음 쓰는 가족을 위한 자세한 안내', '<a class="btn sm soft" href="/guide.html" target="_blank" rel="noopener">📖 열기</a>')}`;
+  bindCodeCard(box, f.code, f.name);
+  const upd = async (body, msg) => {
+    try{ busy(true, '저장 중…'); await api('family/update', Object.assign({ auth:S.parentPin || '' }, body)); toast(msg); loadFamilyBox(); }
+    catch(e){ toast(errMsg(e)); }
+    finally{ busy(false); }
+  };
+  $('#famRen').onclick = () => askText('가정 이름', f.name, n => upd({ name:n }, '가정 이름을 바꿨어요.').then(() => { if(CFG.family) CFG.family.name = n; openSettings(); }), openSettings);
+  $('#famKeySave').onclick = () => { const k = $('#famKey').value.trim(); if(!k){ toast('키를 붙여넣어 주세요.'); return; } upd({ geminiKey:k }, '키를 확인하고 저장했어요. 이제 우리 가정 사용량으로 AI를 써요.').then(refreshGemini); };
+  const del = $('#famKeyDel'); if(del) del.onclick = () => { if(!confirmInline('#famKeyDel', '정말?')) return; upd({ geminiKey:'' }, '키를 지웠어요.').then(refreshGemini); };
+  $('#famRot').onclick = async () => {
+    if(!confirmInline('#famRot', '다른 기기 다시 연결 필요 — 바꿀까요?')) return;
+    try{ const r = await call('famRotate', '바꾸는 중…'); setFamily(r.code); toast('코드를 바꿨어요. 다른 기기는 새 코드로 다시 연결해 주세요.'); loadFamilyBox(); }
+    catch(e){ toast(errMsg(e)); }
+  };
+  $('#famOut').onclick = () => {
+    if(!confirmInline('#famOut', '정말 해제할까요?')) return;
+    setFamily(''); API.key = ''; lsSet(KEY_APPKEY, ''); location.reload();
+  };
+}
+async function refreshGemini(){ try{ const d = await run('getData'); S.data.hasGemini = d.hasGemini; }catch(e){} }
+
+/* ---------- 🛡 관리자 메뉴 (관리자 가정에서만 보여요) ---------- */
+const ADM = { tab:'invites', data:null };
+const fmtDay = ms => ms ? new Date(ms).toLocaleDateString('ko-KR', { month:'numeric', day:'numeric' }) : '';
+async function openAdmin(refresh){
+  if(!ADM.data || refresh){
+    try{ ADM.data = await call('adminOverview', '가정별 현황을 모으는 중…'); }
+    catch(e){ toast('불러오지 못했어요: ' + errMsg(e)); return; }
+  }
+  const A = ADM.data;
+  const unused = A.invites.filter(i => !i.usedBy).length;
+  const active = A.families.filter(f => !f.disabled && f.stats && f.stats.rec7 > 0).length;
+  const tab = (k, t) => `<button class="${ADM.tab === k ? 'on' : ''}" data-at="${k}">${t}</button>`;
+  let body = '';
+  if(ADM.tab === 'invites'){
+    body = `<div class="card" style="margin-top:12px;"><div class="row nw"><input class="field grow" id="invNote" maxlength="30" placeholder="누구에게 줄지 메모 (예: 민준 엄마)" style="padding:9px 12px;"><button class="btn sm" id="invNew">＋ 초대 코드</button></div>
+      <p class="small muted" style="margin:8px 2px 0;">초대 코드 하나로 한 가정만 만들 수 있어요. 만든 뒤 코드나 초대 링크를 보내 주세요.</p></div>
+      ${A.invites.length ? A.invites.map(i => `<div class="set-row" style="border-bottom:1px solid var(--line2);">
+        <div class="grow"><div class="t" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.1em;">${esc(i.code)} ${i.usedBy ? `<span class="pill b5">사용됨</span>` : '<span class="pill b4">대기</span>'}</div>
+          <div class="d">${esc(i.note || '메모 없음')} · ${fmtDay(i.createdAt)} 만듦${i.usedBy ? ` · <b>${esc(i.usedName)}</b>(${fmtDay(i.usedAt)})` : ''}</div></div>
+        <div class="ctl row nw">${i.usedBy ? '' : `<button class="btn sm soft" data-inv-cp="${esc(i.code)}">링크</button><button class="btn sm sec" data-inv-del="${esc(i.code)}" style="color:var(--bad);">삭제</button>`}</div></div>`).join('')
+      : '<p class="sub" style="text-align:center;margin-top:20px;">아직 만든 초대 코드가 없어요.</p>'}`;
+  } else if(ADM.tab === 'families'){
+    body = `<p class="small muted" style="margin:12px 2px 6px;">가정마다 <b>개수만</b> 보여요. 단어·아이 이름 같은 내용은 보이지 않아요. 오늘 사용량은 몇 분 늦게 반영될 수 있어요.</p>
+      ${A.families.map(f => {
+        const st = f.stats, t = f.today || {}, wk = f.week || {};
+        const days = f.lastSeen ? Math.round((new Date(A.today) - new Date(f.lastSeen)) / 864e5) : null;
+        return `<div class="card" style="margin-top:10px;padding:14px;${f.disabled ? 'opacity:.6;' : ''}">
+          <div class="row nw"><div class="grow"><b>${esc(f.name)}</b> ${f.admin ? '<span class="pill b4">관리자</span>' : ''}${f.disabled ? '<span class="pill">멈춤</span>' : ''} ${f.hasGemini ? '<span class="pill b5">AI</span>' : ''}</div>
+            <span class="small muted">${days === null ? '접속 기록 없음' : days === 0 ? '오늘 접속' : days + '일 전 접속'}</span></div>
+          ${st ? `<div class="small" style="margin-top:8px;line-height:1.7;">📚 단어 <b>${st.words}</b> · 👧 아이 <b>${st.kids}</b> · ✏️ 최근 7일 문제 <b>${st.rec7}</b> · 📅 마지막 학습 <b>${st.lastStudy ? st.lastStudy.slice(5).replace('-', '/') : '-'}</b></div>`
+            : `<div class="err" style="margin-top:8px;">시트에 연결하지 못했어요: ${esc(f.error || '')}</div>`}
+          <div class="small muted" style="margin-top:4px;">오늘: 요청 ${t.req || 0} · AI ${t.ai || 0} · 사진 ${t.ocr || 0} · 새 음성 ${t.ttsNew || 0} &nbsp;|&nbsp; 7일: 요청 ${wk.req || 0} · 새 음성 ${wk.ttsNew || 0}</div>
+          <div class="small muted">만든 날 ${fmtDay(f.createdAt)}</div>
+          ${f.admin ? '' : `<div class="row nw" style="justify-content:flex-end;margin-top:8px;gap:6px;">
+            <button class="btn sm sec" data-fam-act="${f.disabled ? 'enable' : 'disable'}" data-id="${esc(f.id)}">${f.disabled ? '다시 사용' : '사용 멈추기'}</button>
+            <button class="btn sm sec" data-fam-act="delete" data-id="${esc(f.id)}" style="color:var(--bad);">등록 삭제</button></div>`}</div>`;
+      }).join('')}`;
+  } else {
+    body = `<div class="card" style="margin-top:12px;"><b>새 가정용 시트 사본 링크</b>
+      <p class="small" style="margin:6px 0 10px;line-height:1.6;">연결 코드를 미리 붙여넣은 <b>빈 템플릿 시트</b>를 하나 만들어 '링크가 있는 사용자 보기'로 공유한 뒤 주소를 넣으면, 새 가정이 <b>사본 만들기</b> 한 번으로 시작할 수 있어요.<br>
+      ⚠️ 템플릿 시트는 <b>절대 이 사이트에 연결(배포)하지 마세요.</b> <a href="/guide.html#admin" target="_blank" rel="noopener">자세히</a></p>
+      <input class="field" id="tplIn" placeholder="https://docs.google.com/spreadsheets/d/…" value="${esc((A.site && A.site.templateUrl) || '')}">
+      <div class="row nw" style="margin-top:10px;justify-content:flex-end;">${A.site && A.site.templateUrl ? `<a class="btn sm sec" href="${esc(A.site.templateUrl)}" target="_blank" rel="noopener">확인 ↗</a>` : ''}<button class="btn sm" id="tplSave">저장</button></div></div>
+      <div class="card" style="margin-top:12px;"><b>무료 한도 메모</b><p class="small" style="margin:6px 0 0;line-height:1.7;">· 제미나이(AI)는 각 가정이 자기 키로 써서 사이트 비용이 들지 않아요.<br>· 서버 음성은 가정마다 하루 새 음성 <b>${A.limits.ttsNew}</b>개까지 만들어요(이미 만든 소리는 다시 써요). Cloudflare 변수 <b>TTS_DAILY</b>로 바꿀 수 있어요.<br>· 가정 수는 10곳 안쪽을 권해요.</p></div>`;
+  }
+  openSheet(`<h2>🛡 관리자</h2>
+    <div class="row nw" style="gap:8px;margin:2px 0 10px;"><span class="pill b4">가정 ${A.families.length}</span><span class="pill b5">최근 7일 학습 ${active}</span><span class="pill">남은 초대 ${unused}</span><span class="grow"></span><button class="btn sm sec" id="admRe">🔄</button></div>
+    <div class="seg" id="admTabs">${tab('invites', '초대 현황')}${tab('families', '가정 사용 현황')}${tab('site', '사이트')}</div>
+    <div id="admBody">${body}</div>`, sh => {
+    $('#admTabs').onclick = e => { const b = e.target.closest('[data-at]'); if(b){ ADM.tab = b.dataset.at; openAdmin(); } };
+    $('#admRe').onclick = () => openAdmin(true);
+    const act = async (fn, label, arg, msg) => { try{ await call(fn, label, arg); toast(msg); openAdmin(true); }catch(e){ toast(errMsg(e)); } };
+    const nw = $('#invNew');
+    if(nw) nw.onclick = async () => {
+      try{
+        const r = await call('adminInvite', '만드는 중…', { action:'create', note:$('#invNote').value.trim() });
+        ADM.data = null; await openAdmin(true);
+        copyText(location.origin + '/#invite=' + r.invite.code, `초대 코드 ${r.invite.code}를 만들고 초대 링크를 복사했어요.`);
+      }catch(e){ toast(errMsg(e)); }
+    };
+    $$('[data-inv-cp]', sh).forEach(b => b.onclick = () => {
+      const link = location.origin + '/#invite=' + b.dataset.invCp;
+      if(navigator.share) navigator.share({ title:'단어 상자 초대', text:`단어 상자 초대 코드: ${b.dataset.invCp}\n아래 링크를 열면 우리 가정을 만들 수 있어요.`, url:link }).catch(() => copyText(link, '초대 링크를 복사했어요.'));
+      else copyText(link, '초대 링크를 복사했어요.');
+    });
+    $$('[data-inv-del]', sh).forEach(b => b.onclick = () => { if(confirmInline(`[data-inv-del="${b.dataset.invDel}"]`, '정말?')) act('adminInvite', '지우는 중…', { action:'delete', code:b.dataset.invDel }, '초대 코드를 지웠어요.'); });
+    $$('[data-fam-act]', sh).forEach(b => b.onclick = () => {
+      const a = b.dataset.famAct, sel = `[data-fam-act="${a}"][data-id="${b.dataset.id}"]`;
+      if(a === 'delete' && !confirmInline(sel, '정말? (시트는 남아요)')) return;
+      if(a === 'disable' && !confirmInline(sel, '멈출까요?')) return;
+      act('adminFamily', '처리 중…', { action:a, id:b.dataset.id }, a === 'delete' ? '등록을 지웠어요. 그 가정의 구글 시트는 그대로 남아요.' : a === 'disable' ? '사용을 멈췄어요.' : '다시 쓸 수 있어요.');
+    });
+    const ts = $('#tplSave');
+    if(ts) ts.onclick = () => act('adminSite', '저장 중…', { templateUrl:$('#tplIn').value.trim() }, '저장했어요. 새 가정 만들기 화면에 사본 링크가 나와요.');
+  });
+}
 function openSettings(){
   const s = ST(), d = Object.assign({}, D);
   const tg = (k, on, scope) => `<button class="tg ${on ? 'on' : ''}" data-tg="${k}" data-scope="${scope}"></button>`;
@@ -1770,18 +1957,20 @@ function openSettings(){
       ${row('짝꿍 찾기 쌍 수', '', step('sPairs', s.matchPairs, '쌍'))}
     </div></div>
 
+    <div class="set-group"><h3>🏠 우리 가정</h3><div class="set-box" id="famBox"><div class="set-row"><div class="d">불러오는 중…</div></div></div></div>
+
     <div class="set-group"><h3>👪 부모 관리</h3><div class="set-box">
       <div class="set-row" style="display:block;"><div class="t">부모님 비밀번호 ${S.data.hasPin ? '<span class="pill b5">설정됨</span>' : '<span class="pill">없음</span>'}</div>
         <div class="d" style="margin-bottom:8px;">설정하면 단어 추가·수정·삭제, 시험일, 설정, 시트 바꾸기를 잠가요. 모든 아이·기기에 같이 적용돼요.</div>
         <input class="field" id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="${S.data.hasPin ? '바꿀 때만 숫자 4자리' : '숫자 4자리'}"></div>
       ${S.data.hasPin ? row('비밀번호 끄기', '', `<button class="tg" data-tg="pinOff" data-scope="x"></button>`) : ''}
       ${row('구글 시트', `<a href="${esc(S.data.sheet.url)}" target="_blank" rel="noopener">지금 연결된 시트 열기 ↗</a>`, '<button class="btn sm sec" id="chSheet">다른 시트로</button>')}
-      ${row('사진으로 단어 넣기', S.data.hasGemini ? '사용할 수 있어요' : 'GEMINI_API_KEY가 없어요', S.data.hasGemini ? '<span class="pill b5">사용 가능</span>' : '<span class="pill">꺼짐</span>')}
       ${row('서버 음성', CFG.hasTTS ? 'Cloudflare Workers AI' : 'Workers AI 연결(AI 바인딩)이 없어요', CFG.hasTTS ? '<span class="pill b5">사용 가능</span>' : '<span class="pill">꺼짐</span>')}
     </div></div>
 
     <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="sReset">기본값</button><button class="btn lg grow" id="sSave">저장</button></div></div>`, sh => {
     let pinOff = false;
+    loadFamilyBox();
     fillVoiceSelect($('#vSel'));
     const showRows = () => { const v = $('#vSrc').value; $('#srvRow').classList.toggle('hidden', v === 'device' || !CFG.hasTTS); };
     $('#vSrc').onchange = showRows; showRows();
@@ -2001,82 +2190,228 @@ function printTest(P){
 }
 
 /* ---------- 처음 연결 화면 ---------- */
-function showGate(html, mount){ const g = $('#gate'); g.innerHTML = html; g.classList.remove('hidden'); if(mount) mount(g); }
+function showGate(html, mount){ const g = $('#gate'); g.innerHTML = html; g.classList.remove('hidden'); g.scrollTop = 0; if(mount) mount(g); }
 function closeGate(){ $('#gate').classList.add('hidden'); $('#gate').innerHTML = ''; }
+const GUIDE = '<a href="/guide.html" target="_blank" rel="noopener">📖 사용 설명서</a>';
+function setFamily(code){ API.family = code || ''; lsSet(KEY_FAMILY, API.family); }
+async function copyText(t, msg){
+  try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast(msg || '복사했어요.');
+}
+const joinLink = code => location.origin + '/#join=' + code;
+const fmtCode = c => String(c || '').replace(/(.{5})(?=.)/g, '$1-');
 
-function gateKey(msg){
-  return new Promise(resolve => {
-    showGate(`<div class="card"><div style="font-size:2.4rem;">🔒</div><h2>가족 비밀번호</h2>
-      <p class="sub">이 단어 상자는 가족 비밀번호로 잠겨 있어요. 처음 한 번만 입력하면 이 기기에 저장돼요.</p>
-      <input class="field" id="gkIn" type="password" placeholder="가족 비밀번호">
-      ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
-      <button class="btn block lg" id="gkGo" style="margin-top:14px;">확인</button></div>`, () => {
-      const go = async () => {
-        API.key = $('#gkIn').value.trim(); lsSet(KEY_APPKEY, API.key);
-        const cfg = await api('config').catch(() => null);
-        if(cfg && cfg.keyOk){ CFG = cfg; closeGate(); resolve(); }
-        else gateKey('비밀번호가 맞지 않아요.').then(resolve);
-      };
-      $('#gkGo').onclick = go;
-      $('#gkIn').onkeydown = e => { if(e.key === 'Enter') go(); };
-      setTimeout(() => $('#gkIn').focus(), 200);
-    });
+/* 시작 화면: 이 기기가 아직 어느 가정에도 연결되지 않았을 때 */
+function gateWelcome(msg){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">📦</div><h2>단어 상자</h2>
+    <p class="sub">영어 단어시험을 대비하는 가족용 단어장이에요. 단어와 학습 기록은 <b>각 가정의 구글 시트</b>에 따로 저장돼서, 다른 가정은 우리 아이 정보를 볼 수 없어요.</p>
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    ${CFG.bootstrap ? `<button class="btn block lg" id="gwBoot" style="margin-top:14px;">🛠 처음 시작하기 (관리자)</button>
+      <p class="small muted" style="margin:6px 2px 0;">아직 등록된 가정이 없어요. 이 사이트를 만든 분이 첫 가정을 만들면 관리자가 돼요.</p>` : `
+    <button class="btn block lg" id="gwJoin" style="margin-top:14px;">🔑 가정 코드로 연결하기</button>
+    <p class="small muted" style="margin:6px 2px 0;">이미 우리 가정을 만들었다면, 다른 기기(아이 태블릿 등)에서 가정 코드를 넣어 같이 써요.</p>
+    <button class="btn block lg soft" id="gwInv" style="margin-top:12px;">✉️ 초대 코드로 새 가정 만들기</button>
+    <p class="small muted" style="margin:6px 2px 0;">관리자에게 받은 6자리 초대 코드가 있으면 우리 가정을 새로 만들어요.</p>`}
+    <div class="row nw" style="margin-top:18px;justify-content:space-between;"><span class="small">${GUIDE}</span>
+      ${CFG.needAdminKey && !CFG.bootstrap ? '<a href="#" class="small muted" id="gwAdmin">관리자 로그인</a>' : ''}</div></div>`, () => {
+    const on = (id, f) => { const el = $(id); if(el) el.onclick = e => { e.preventDefault(); f(); }; };
+    on('#gwJoin', () => gateJoin());
+    on('#gwInv', () => gateInvite());
+    on('#gwAdmin', () => gateAdminKey());
+    on('#gwBoot', () => CFG.needAdminKey ? gateAdminKey('', true) : gateCreate({ boot:true }));
   });
 }
 
-function gateSheet(msg){
-  const changing = !!S.data;
-  showGate(`<div class="card">
-    <div style="font-size:2.4rem;">📗</div><h2>${changing ? '다른 구글 시트로 바꾸기' : '구글 시트 연결하기'}</h2>
-    <p class="sub">단어와 학습 기록은 내 구글 시트에 저장돼요. 시트에 짧은 연결 코드를 한 번만 붙여넣으면 돼요. (시트는 공유하지 않아도 돼요)</p>
-    <ol class="steps">
+function gateJoin(msg, code){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">🔑</div><h2>가정 코드로 연결</h2>
+    <p class="sub">우리 가정을 만든 기기의 <b>설정 → 우리 가정</b>에 있는 10자리 코드를 넣어 주세요. 연결 링크를 받았다면 그 링크를 열기만 해도 돼요.</p>
+    <input class="field" id="gjIn" autocapitalize="characters" autocomplete="off" placeholder="예: ABCDE-FGH23" value="${esc(code || '')}" style="letter-spacing:.08em;font-weight:700;">
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="gjNo">뒤로</button><button class="btn lg grow" id="gjGo">연결하기</button></div></div>`, () => {
+    $('#gjNo').onclick = () => gateWelcome();
+    const go = async () => {
+      const c = $('#gjIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if(c.length < 8){ toast('가정 코드를 확인해 주세요.'); return; }
+      setFamily(c);
+      busy(true, '확인하는 중…');
+      try{ CFG = await api('config'); } catch(e){ CFG.family = null; }
+      busy(false);
+      if(!CFG.family){ setFamily(''); gateJoin(CFG.familyError === 'DISABLED' ? '이 가정은 지금 사용이 멈춰 있어요. 관리자에게 문의해 주세요.' : '가정 코드가 맞지 않아요. 다시 확인해 주세요.', c); return; }
+      closeGate(); toast(`'${CFG.family.name}'에 연결했어요!`); startApp();
+    };
+    $('#gjGo').onclick = go;
+    $('#gjIn').onkeydown = e => { if(e.key === 'Enter') go(); };
+    setTimeout(() => $('#gjIn').focus(), 200);
+  });
+}
+
+function gateInvite(msg, code){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">✉️</div><h2>초대 코드 입력</h2>
+    <p class="sub">관리자에게 받은 6자리 초대 코드를 넣어 주세요. 초대 코드는 한 가정만 한 번 쓸 수 있어요.</p>
+    <input class="field" id="giIn" autocapitalize="characters" autocomplete="off" maxlength="8" placeholder="예: K7M2QX" value="${esc(code || '')}" style="letter-spacing:.15em;font-weight:700;">
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="giNo">뒤로</button><button class="btn lg grow" id="giGo">다음</button></div></div>`, () => {
+    $('#giNo').onclick = () => gateWelcome();
+    const go = async () => {
+      const c = $('#giIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if(c.length !== 6){ toast('초대 코드는 6자리예요.'); return; }
+      busy(true, '확인하는 중…');
+      let r; try{ r = await api('invite/check', { code:c }); } catch(e){ r = { ok:false, message:errMsg(e) }; }
+      busy(false);
+      if(!r.ok){ gateInvite(r.message, c); return; }
+      gateCreate({ invite:c, templateUrl:r.templateUrl });
+    };
+    $('#giGo').onclick = go;
+    $('#giIn').onkeydown = e => { if(e.key === 'Enter') go(); };
+    setTimeout(() => $('#giIn').focus(), 200);
+  });
+}
+
+function gateAdminKey(msg, boot){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">🛡</div><h2>관리자 로그인</h2>
+    <p class="sub">Cloudflare에 넣어 둔 <b>APP_PASSWORD</b>(관리자 비밀번호)를 입력해 주세요. 이 기기에 저장돼요.</p>
+    <input class="field" id="gkIn" type="password" placeholder="관리자 비밀번호">
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="gkNo">뒤로</button><button class="btn lg grow" id="gkGo">확인</button></div></div>`, () => {
+    $('#gkNo').onclick = () => gateWelcome();
+    const go = async () => {
+      API.key = $('#gkIn').value.trim(); lsSet(KEY_APPKEY, API.key);
+      if(boot){ gateCreate({ boot:true }); return; }
+      busy(true, '확인하는 중…');
+      try{ CFG = await api('config'); } catch(e){}
+      busy(false);
+      if(CFG.code) setFamily(CFG.code);
+      if(CFG.family && CFG.isAdmin){ closeGate(); toast('관리자로 연결했어요.'); startApp(); }
+      else { API.key = ''; lsSet(KEY_APPKEY, ''); gateAdminKey('비밀번호가 맞지 않아요.'); }
+    };
+    $('#gkGo').onclick = go;
+    $('#gkIn').onkeydown = e => { if(e.key === 'Enter') go(); };
+    setTimeout(() => $('#gkIn').focus(), 200);
+  });
+}
+
+/* 시트 연결 순서 안내 (새 가정 만들기·시트 바꾸기에서 같이 써요) */
+function sheetStepsHtml(templateUrl){
+  const deploy = `<li>오른쪽 위 <b>배포 → 새 배포</b> → 유형 ⚙️에서 <b>웹 앱</b> 선택 →
+        실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → <b>배포</b> → 권한 승인<br>
+        <span class="small">('확인되지 않은 앱' 경고가 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b>을 눌러요. 내가 방금 붙여넣은 스크립트라 괜찮아요)</span></li>
+      <li>나온 <b>웹 앱 URL</b>(…/exec로 끝나요)을 복사해서 아래에 붙여넣어요.</li>`;
+  const tpl = templateUrl ? `<div class="seg" id="ssMode" style="margin:12px 0 2px;"><button class="on" data-m="tpl">시트 사본으로 (쉬움)</button><button data-m="new">빈 시트로</button></div>
+    <ol class="steps" id="ssTpl">
+      <li><a href="${esc(templateUrl)}" target="_blank" rel="noopener"><b>📗 단어 상자 시트 사본 만들기 ↗</b></a>를 눌러 <b>사본 만들기</b>를 눌러요. 연결 코드가 이미 들어 있어요.</li>
+      <li>열린 사본에서 메뉴 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>${deploy}</ol>` : '';
+  return tpl + `<ol class="steps ${templateUrl ? 'hidden' : ''}" id="ssNew">
       <li>단어를 저장할 구글 시트를 열어요. 없으면 <a href="https://sheets.new" target="_blank" rel="noopener"><b>새 시트 만들기 ↗</b></a></li>
       <li>시트 메뉴 <b>확장 프로그램 → Apps Script</b>를 열고, 원래 있던 내용을 지운 뒤
-        <button class="btn sm soft" id="gsCopy" style="vertical-align:middle;margin:2px 0;">📋 연결 코드 복사</button> 해서 붙여넣고 <b>저장(💾)</b>해요.
-        <a href="#" id="gsView" class="small">코드 보기</a></li>
-      <li>오른쪽 위 <b>배포 → 새 배포</b> → 유형 ⚙️에서 <b>웹 앱</b> 선택 →
-        실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → <b>배포</b> → 권한 승인<br>
-        <span class="small">('확인되지 않은 앱' 경고가 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b>을 눌러요. 내가 만든 스크립트라 괜찮아요)</span></li>
-      <li>나온 <b>웹 앱 URL</b>을 복사해서 아래에 붙여넣어요.</li>
-    </ol>
-    <input class="field" id="gsIn" placeholder="https://script.google.com/macros/s/…/exec">
+        <button class="btn sm soft ssCopy" style="vertical-align:middle;margin:2px 0;">📋 연결 코드 복사</button> 해서 붙여넣고 <b>저장(💾)</b>해요.
+        <a href="#" class="small ssView">코드 보기</a></li>${deploy}</ol>
+    <p class="small muted" style="margin:6px 2px 0;">🔒 시트는 다른 사람과 공유하지 않아도 돼요. 이 사이트만 연결 코드를 통해 우리 시트에 저장해요.</p>`;
+}
+function bindSheetSteps(root){
+  const mode = $('#ssMode', root);
+  if(mode) mode.onclick = e => { const b = e.target.closest('button'); if(!b) return; $$('button', mode).forEach(x => x.classList.toggle('on', x === b)); $('#ssTpl').classList.toggle('hidden', b.dataset.m !== 'tpl'); $('#ssNew').classList.toggle('hidden', b.dataset.m === 'tpl'); };
+  const getCode = async () => { const r = await fetch('/bridge.gs', { cache:'no-store' }); return new TextDecoder('utf-8').decode(await r.arrayBuffer()); };
+  $$('.ssView', root).forEach(a => a.onclick = async e => {
+    e.preventDefault();
+    try{
+      const code = await getCode();
+      openSheet(`<h2>연결 코드</h2><p class="sub">아래 코드를 통째로 복사해서 Apps Script에 붙여넣으세요.</p>
+        <textarea class="field" id="codeBox" readonly spellcheck="false" style="min-height:52vh;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;white-space:pre;">${esc(code)}</textarea>
+        <div class="sheet-foot"><button class="btn block lg" id="codeCopy">📋 전체 복사</button></div>`, () => {
+        $('#codeCopy').onclick = () => copyText($('#codeBox').value, '연결 코드를 복사했어요.');
+      });
+    }catch(err){ toast('코드를 불러오지 못했어요.'); }
+  });
+  $$('.ssCopy', root).forEach(b => b.onclick = async () => {
+    try{ await copyText(await getCode(), '연결 코드를 복사했어요. Apps Script에 붙여넣어 주세요.'); }
+    catch(e){ window.open('/bridge.gs', '_blank'); }
+  });
+}
+const isExecUrl = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[A-Za-z0-9_-]{20,}\/exec/.test(u);
+
+/* 새 가정 만들기 */
+function gateCreate(o, msg, prev){
+  prev = prev || {};
+  showGate(`<div class="card"><div style="font-size:2.4rem;">🏠</div><h2>${o.boot ? '첫 가정 만들기 (관리자)' : '우리 가정 만들기'}</h2>
+    <p class="sub">${o.boot ? '이 가정이 관리자 가정이 돼요. 설정 옆 🛡 메뉴에서 다른 가정을 초대할 수 있어요.' : '두 단계면 끝나요. 단어와 기록은 우리 가정 구글 시트에만 저장돼요.'}</p>
+    <label class="lab">① 가정 이름</label>
+    <input class="field" id="gcName" maxlength="20" placeholder="예: 민준이네" value="${esc(prev.name || '')}">
+    <label class="lab" style="margin-top:14px;display:block;">② 우리 가정 구글 시트 연결</label>
+    ${sheetStepsHtml(o.templateUrl)}
+    <input class="field" id="gcUrl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(prev.url || '')}" style="margin-top:10px;">
     ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
-    <div class="row nw" style="margin-top:14px;">${changing ? '<button class="btn lg sec" id="gsNo">취소</button>' : ''}<button class="btn lg grow" id="gsGo">연결하기</button></div>
-  </div>`, () => {
-    const no = $('#gsNo'); if(no) no.onclick = closeGate;
-    const getCode = async () => { const r = await fetch('/bridge.gs', { cache:'no-store' }); return new TextDecoder('utf-8').decode(await r.arrayBuffer()); };
-    $('#gsView').onclick = async e => {
-      e.preventDefault();
+    <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="gcNo">뒤로</button><button class="btn lg grow" id="gcGo">가정 만들기</button></div>
+    <p class="small" style="margin:12px 2px 0;">${GUIDE} — 화면 그림과 함께 자세히 볼 수 있어요.</p></div>`, g => {
+    bindSheetSteps(g);
+    $('#gcNo').onclick = () => o.boot ? gateWelcome() : gateInvite('', o.invite);
+    $('#gcGo').onclick = async () => {
+      const name = $('#gcName').value.trim(), url = $('#gcUrl').value.trim();
+      if(!name){ toast('가정 이름을 적어 주세요.'); $('#gcName').focus(); return; }
+      if(!isExecUrl(url)){ toast('웹 앱 URL(https://script.google.com/macros/s/…/exec)을 붙여넣어 주세요.'); $('#gcUrl').focus(); return; }
+      busy(true, '시트를 준비하는 중… (처음엔 10초쯤)');
       try{
-        const code = await getCode();
-        openSheet(`<h2>연결 코드</h2><p class="sub">아래 코드를 통째로 복사해서 Apps Script에 붙여넣으세요.</p>
-          <textarea class="field" id="codeBox" readonly spellcheck="false" style="min-height:52vh;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;white-space:pre;">${esc(code)}</textarea>
-          <div class="sheet-foot"><button class="btn block lg" id="codeCopy">📋 전체 복사</button></div>`, () => {
-          $('#codeCopy').onclick = async () => {
-            const ta = $('#codeBox');
-            try{ await navigator.clipboard.writeText(ta.value); }
-            catch(err){ ta.focus(); ta.select(); document.execCommand('copy'); }
-            toast('연결 코드를 복사했어요.');
-          };
-        });
-      }catch(err){ toast('코드를 불러오지 못했어요.'); }
+        const r = await api('family/create', { invite:o.invite || '', name, bridgeUrl:url });
+        setFamily(r.code);
+        CFG = await api('config');
+        busy(false);
+        gateDone(r);
+      }catch(e){
+        busy(false);
+        if(e.code === 'BAD_KEY'){ gateAdminKey(errMsg(e), true); return; }
+        gateCreate(o, errMsg(e), { name, url });
+      }
     };
-    $('#gsCopy').onclick = async () => {
-      try{
-        const code = await getCode();
-        try{ await navigator.clipboard.writeText(code); }
-        catch(e){ const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-        toast('연결 코드를 복사했어요. Apps Script에 붙여넣어 주세요.');
-      }catch(e){ window.open('/bridge.gs', '_blank'); }
-    };
+  });
+}
+
+function familyCodeCard(code){
+  return `<div class="card" style="background:var(--brand-s, #EEF2FF);text-align:center;margin:14px 0 4px;padding:16px;">
+      <div class="small muted">우리 가정 코드</div>
+      <div style="font-size:1.7rem;font-weight:800;letter-spacing:.1em;margin:6px 0;font-family:ui-monospace,Menlo,monospace;">${esc(fmtCode(code))}</div>
+      <div class="row nw" style="justify-content:center;gap:8px;flex-wrap:wrap;">
+        <button class="btn sm soft" data-cp="code">📋 코드 복사</button><button class="btn sm soft" data-cp="link">🔗 연결 링크 복사</button>
+        ${navigator.share ? '<button class="btn sm soft" data-cp="share">📤 보내기</button>' : ''}</div></div>`;
+}
+function bindCodeCard(root, code, name){
+  $$('[data-cp]', root).forEach(b => b.onclick = () => {
+    const k = b.dataset.cp;
+    if(k === 'code') copyText(code, '가정 코드를 복사했어요.');
+    else if(k === 'link') copyText(joinLink(code), '연결 링크를 복사했어요. 아이 기기에서 열면 바로 연결돼요.');
+    else navigator.share({ title:'단어 상자', text:`${name || '우리 가정'} 단어 상자 연결 링크예요. 열면 바로 연결돼요.`, url:joinLink(code) }).catch(() => {});
+  });
+}
+
+function gateDone(r){
+  showGate(`<div class="card"><div style="font-size:2.4rem;">🎉</div><h2>'${esc(r.family.name)}' 준비 완료!</h2>
+    <p class="sub">'${esc(r.title || '구글 시트')}'에 연결했어요. 아래 <b>가정 코드</b>로 아이 태블릿·다른 휴대폰도 같은 단어장을 쓸 수 있어요.</p>
+    ${familyCodeCard(r.code)}
+    <p class="small muted" style="margin:8px 2px 0;">⚠️ 가정 코드는 우리 집 열쇠예요. 가족에게만 알려 주세요. 코드는 언제든 <b>설정 → 우리 가정</b>에서 다시 보거나 바꿀 수 있어요.</p>
+    <button class="btn block lg" id="gdGo" style="margin-top:16px;">시작하기</button></div>`, g => {
+    bindCodeCard(g, r.code, r.family.name);
+    $('#gdGo').onclick = () => { closeGate(); startApp(); };
+  });
+}
+
+/* 지금 가정의 시트를 다른 시트로 바꾸기 */
+function gateSheet(msg){
+  showGate(`<div class="card">
+    <div style="font-size:2.4rem;">📗</div><h2>다른 구글 시트로 바꾸기</h2>
+    <p class="sub">'${esc((CFG.family || {}).name || '우리 가정')}'이 쓸 구글 시트를 바꿔요. 지금 시트의 내용은 옮겨지지 않아요(시트에는 그대로 남아 있어요).</p>
+    ${sheetStepsHtml('')}
+    <input class="field" id="gsIn" placeholder="https://script.google.com/macros/s/…/exec" style="margin-top:10px;">
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="gsNo">취소</button><button class="btn lg grow" id="gsGo">연결하기</button></div>
+  </div>`, g => {
+    bindSheetSteps(g);
+    $('#gsNo').onclick = () => { closeGate(); if(!S.data) reloadData(); };
     const go = async () => {
       const url = $('#gsIn').value.trim();
-      if(!/^https:\/\/script\.google\.com\/macros\//.test(url)){ toast('웹 앱 URL(https://script.google.com/macros/s/…/exec)을 붙여넣어 주세요.'); return; }
+      if(!isExecUrl(url)){ toast('웹 앱 URL(https://script.google.com/macros/s/…/exec)을 붙여넣어 주세요.'); return; }
       try{
         const r = await call('__setup', '시트를 준비하는 중… (처음엔 10초쯤)', url);
-        API.bridge = r.savedOnServer ? '' : url; lsSet(KEY_BRIDGE, API.bridge);
         closeGate();
-        toast(`'${r.title || '구글 시트'}'에 연결했어요!` + (r.savedOnServer ? '' : ' (이 기기에만 저장됐어요)'));
+        toast(`'${r.title || '구글 시트'}'에 연결했어요!`);
         S.data = null;
         await reloadData(true);
       }catch(e){
@@ -2118,7 +2453,8 @@ async function reloadData(afterSwitch){
     return true;
   }catch(e){
     if(['NO_SHEET', 'NO_ACCESS', 'BRIDGE', 'BAD_SECRET'].includes(e.code)){ gateSheet(e.code === 'NO_SHEET' ? '' : errMsg(e)); return false; }
-    if(e.code === 'BAD_KEY'){ await gateKey(errMsg(e)); return reloadData(afterSwitch); }
+    if(e.code === 'NO_FAMILY'){ setFamily(''); CFG.family = null; gateWelcome(errMsg(e)); return false; }
+    if(e.code === 'DISABLED'){ showFatal('사용이 멈춘 가정이에요', errMsg(e)); return false; }
     if(!S.data) showFatal('단어 상자를 열지 못했어요', errMsg(e));
     else toast('불러오지 못했어요: ' + errMsg(e));
     return false;
@@ -2127,8 +2463,8 @@ async function reloadData(afterSwitch){
 /* 예문이 없는 단어는 앱을 쓰는 동안 뒤에서 30개씩 채워요 */
 let exFilling = false;
 async function fillExamplesInBackground(){
-  if(exFilling || !S.data || !S.data.hasGemini) return;
-  if(!S.data.words.some(w => !w.example)) return;
+  if(exFilling || !S.data) return;
+  if(!S.data.words.some(w => (S.data.hasGemini && !w.example) || w.meaning === '(뜻을 입력해 주세요)')) return;
   exFilling = true;
   try{
     for(let round = 0; round < 30; round++){
@@ -2165,21 +2501,36 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
+window.addEventListener('hashchange', () => { if(/^#(join|invite)=/.test(location.hash)) location.reload(); });
+function startApp(){
+  $('#adminBtn').classList.toggle('hidden', !CFG.isAdmin);
+  if(D.source === 'server' && !CFG.hasTTS){ D.source = 'dict'; saveDevice(); }
+  flush();
+  reloadData().then(ok => { if(ok && S.data.profiles.length > 1) openProfiles(true); });
+}
 (async function init(){
   renderVersion();
   API.key = lsGet(KEY_APPKEY, '');
-  API.bridge = lsGet(KEY_BRIDGE, '');
+  API.family = lsGet(KEY_FAMILY, '');
   S.profileId = lsGet(KEY_PROFILE, '');
   S.pending = lsGet(KEY_PENDING, []);
+  try{ localStorage.removeItem('wb-bridge'); }catch(e){}
+  /* 연결 링크(#join=코드)·초대 링크(#invite=코드) */
+  const h = location.hash.match(/^#(join|invite)=([A-Za-z0-9-]+)/);
+  if(h) history.replaceState(null, '', location.pathname);
+  const hashCode = h ? h[2].toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+  if(h && h[1] === 'join' && hashCode !== API.family){ setFamily(hashCode); S.profileId = ''; }
   try{ CFG = await api('config'); }
   catch(e){ showFatal('서버에 연결하지 못했어요', errMsg(e)); return; }
-  if(CFG.needKey && !CFG.keyOk) await gateKey(API.key ? '가족 비밀번호가 바뀌었어요. 다시 입력해 주세요.' : '');
-  if(CFG.configured && API.bridge){ API.bridge = ''; lsSet(KEY_BRIDGE, ''); }
-  if(D.source === 'server' && !CFG.hasTTS){ D.source = 'dict'; saveDevice(); }
-  if(!CFG.configured && !API.bridge){ gateSheet(); return; }
-  flush();
-  const ok = await reloadData();
-  if(ok && S.data.profiles.length > 1) openProfiles(true);
+  if(CFG.code && CFG.code !== API.family){ setFamily(CFG.code); if(CFG.migrated) setTimeout(() => toast('여러 가정용(v7)으로 바뀌었어요. 설정 → 우리 가정에서 가정 코드를 볼 수 있어요.'), 1500); }
+  if(!CFG.family){
+    const bad = API.family && CFG.familyError;
+    if(API.family && !CFG.code) setFamily('');
+    if(h && h[1] === 'invite' && !CFG.bootstrap){ gateInvite('', hashCode); return; }
+    gateWelcome(bad === 'DISABLED' ? '이 가정은 지금 사용이 멈춰 있어요. 관리자에게 문의해 주세요.' : bad ? '저장된 가정 코드가 맞지 않아요. 코드가 바뀌었다면 새 코드로 연결해 주세요.' : '');
+    return;
+  }
+  startApp();
 })();
 
 window.__app = { S: S, player: player };

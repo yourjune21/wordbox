@@ -1,6 +1,7 @@
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 BASE='http://localhost:8788'
+CODE=''
 async def flow(b, name, vw, vh, touch):
     ctx=await b.new_context(viewport={'width':vw,'height':vh}, has_touch=touch)
     await ctx.add_init_script("window.print=()=>{window.__printed=(window.__printed||0)+1}")
@@ -9,13 +10,18 @@ async def flow(b, name, vw, vh, touch):
     pg.on('console', lambda m: errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text and 'fonts' not in m.text else None)
     await pg.goto(BASE); await pg.wait_for_timeout(800)
     async def shot(n): await pg.screenshot(path=f'/tmp/e2e_{name}_{n}.png')
-    if await pg.is_visible('#gsIn'):
-        await shot('gate_sheet')
-        await pg.fill('#gsIn','https://script.google.com/macros/s/AKfycbNOTDEPLOYEDXXXXXXXXXXXX/exec')
-        await pg.click('#gsGo'); await pg.wait_for_timeout(500)
+    global CODE
+    if CODE: await pg.goto(BASE+'/#join='+CODE); await pg.wait_for_timeout(1000)
+    if await pg.is_visible('#gwBoot'):
+        await shot('gate_welcome'); await pg.click('#gwBoot'); await pg.wait_for_timeout(300)
+        await pg.fill('#gcName','시현이네')
+        await pg.fill('#gcUrl','https://script.google.com/macros/s/AKfycbNOTDEPLOYEDXXXXXXXXXXXX/exec')
+        await pg.click('#gcGo'); await pg.wait_for_timeout(500)
         print(name,'bad sheet err:', (await pg.inner_text('.err'))[:40])
-        await pg.fill('#gsIn','https://script.google.com/macros/s/AKfycbTEST_BRIDGE_AAAAAAAAAAAAAAAA/exec')
-        await pg.click('#gsGo'); await pg.wait_for_timeout(900)
+        await pg.fill('#gcUrl','https://script.google.com/macros/s/AKfycbTEST_BRIDGE_AAAAAAAAAAAAAAAA/exec')
+        await pg.click('#gcGo'); await pg.wait_for_timeout(900)
+        CODE = await pg.evaluate("JSON.parse(localStorage.getItem('wb-family'))")
+        await pg.click('#gdGo'); await pg.wait_for_timeout(900)
     if await pg.is_visible('#gnIn'):
         await shot('gate_name')
         await pg.fill('#gnIn','시현'); await pg.click('#gnGo'); await pg.wait_for_timeout(700)

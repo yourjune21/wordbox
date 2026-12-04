@@ -1,10 +1,15 @@
-// 단어 상자 서버 (Cloudflare Pages Functions)
+// 단어 상자 서버 (Cloudflare Workers) — 여러 가정이 함께 쓰고, 가정마다 자기 구글 시트에 저장해요
 // 모든 /api/* 요청을 여기서 처리해요.
 
-import { AppError, Sheets, A1, parseSheetId, serviceAccount } from './google.js';
+import { AppError, A1 } from './google.js';
 import { BridgeSheets, isBridgeUrl } from './bridge.js';
+import {
+  familyByCode, getFamily, saveFamily, createFamily, rotateCode, deleteFamily, touchFamily, listFamilyIds,
+  listInviteCodes, getInvite, createInvite, useInvite, deleteInvite, getSite, saveSite,
+  countUsage, usageToday, usageDays, maskKey, checkGeminiKey
+} from './family.js';
 
-export const VERSION = '6.6';
+export const VERSION = '7.0';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -70,16 +75,30 @@ export async function handle(context) {
   const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
   try {
     if (path === 'tts') return await tts(context, url);
-    if (path === 'config') return json(await getConfig(env, request));
-    checkKey(env, request.headers.get('x-app-key'));
+    if (!env.KV) throw new AppError('NO_KV', '서버에 KV 저장소(바인딩 이름 KV)가 연결되지 않았어요.', 503);
     const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-    if (path === 'setup') return json(await setup(env, request, body));
-    const sh = await openSheet(env, request);
+    if (path === 'config') return json(await getConfig(context));
+    if (path === 'invite/check') return json(await inviteCheck(env, body.code || url.searchParams.get('code')));
+    if (path === 'family/create') return json(await familyCreate(context, body));
+
+    // 여기부터는 가정 코드가 있어야 해요 — 다른 가정의 시트에는 절대 닿지 않아요
+    const fam = await requireFamily(context);
+    const day = today(env);
+    const E = familyEnv(env, fam);
+    E.__count = add => countUsage(env, fam.id, day, add, context.waitUntil);
+    touchFamily(env, fam, day, context.waitUntil);
+    if (path.startsWith('admin/')) return json(await adminRoute(context, fam, path, body));
+    const sh = new BridgeSheets(fam.bridgeUrl, fam.secret);
     const pid = String(body.profile || url.searchParams.get('profile') || '');
+    countUsage(env, fam.id, day, { req: 1 }, context.waitUntil);
     switch (path) {
-      case 'data': return json(await getData(env, sh, pid));
-      case 'words': return json(await addWords(env, sh, body));
-      case 'results': return json(await saveResults(env, sh, body));
+      case 'family/info': return json(await familyInfo(context, fam));
+      case 'family/update': return json(await familyUpdate(context, fam, sh, body));
+      case 'family/rotate': await requirePin(sh, body.auth); return json({ code: await rotateCode(env, fam) });
+      case 'setup': return json(await setup(context, fam, body));
+      case 'data': return json(await getData(E, sh, pid));
+      case 'words': return json(await addWords(E, sh, body));
+      case 'results': return json(await saveResults(E, sh, body));
       case 'word/update': return json(await updateWord(sh, body));
       case 'word/delete': return json(await deleteWord(sh, body));
       case 'word/reset': return json(await resetWord(sh, body));
@@ -87,9 +106,9 @@ export async function handle(context) {
       case 'profiles': return json(await profiles(sh, body));
       case 'units': return json(await saveUnit(sh, body));
       case 'verify-pin': return json({ ok: await verifyPin(sh, body.pin) });
-      case 'ocr': return json(await ocr(env, body));
-      case 'import': return json(await importOld(env, sh, body));
-      case 'examples': return json(await fillExamples(env, sh));
+      case 'ocr': countUsage(env, fam.id, day, { ocr: 1 }, context.waitUntil); return json(await ocr(E, body));
+      case 'import': return json(await importOld(E, sh, body));
+      case 'examples': return json(await fillExamples(E, sh));
       default: throw new AppError('NOT_FOUND', '없는 기능이에요: ' + path, 404);
     }
   } catch (e) {
@@ -98,66 +117,237 @@ export async function handle(context) {
   }
 }
 
-function checkKey(env, key) {
-  if (env.APP_PASSWORD && key !== env.APP_PASSWORD) throw new AppError('BAD_KEY', '가족 비밀번호가 맞지 않아요.', 401);
+const adminKeyOk = (env, request) => !!env.APP_PASSWORD && request.headers.get('x-app-key') === env.APP_PASSWORD;
+
+async function requireFamily(context) {
+  const { env, request } = context;
+  const code = request.headers.get('x-family') || '';
+  if (!code) throw new AppError('NO_FAMILY', '이 기기가 아직 가정에 연결되지 않았어요.', 401);
+  const fam = await familyByCode(env, code);
+  if (!fam) throw new AppError('NO_FAMILY', '가정 코드가 맞지 않아요. 코드가 바뀌었다면 새 코드를 입력해 주세요.', 401);
+  if (fam.disabled) throw new AppError('DISABLED', '이 가정은 지금 사용이 멈춰 있어요. 관리자에게 문의해 주세요.', 403);
+  return fam;
 }
 
-async function storedConfig(env) {
-  if (!env.KV) return null;
-  try { return await env.KV.get('config', 'json'); } catch (e) { return null; }
+// 가정마다 자기 제미나이 키를 써요. 관리자 가정만 사이트 키(GEMINI_API_KEY)를 대신 쓸 수 있어요.
+function familyEnv(env, fam) {
+  const E = Object.create(env);
+  E.GEMINI_API_KEY = fam.geminiKey || (fam.admin ? env.GEMINI_API_KEY : '') || '';
+  E.__budget = { n: 34 }; // 요청 하나에 바깥 호출은 50번까지라, 뜻·사전 찾기는 34번까지만
+  E.__fam = fam;
+  return E;
 }
+const famPublic = (env, fam) => ({
+  name: fam.name, admin: !!fam.admin, title: fam.title || '', sheetUrl: fam.sheetUrl || '',
+  hasGemini: !!(fam.geminiKey || (fam.admin && env.GEMINI_API_KEY)), geminiOwn: !!fam.geminiKey
+});
 
-// 연결 방법: ① 시트 연결 스크립트(앱스크립트 웹 앱)  ② (선택) 서비스 계정
-async function openSheet(env, request) {
-  const c = await storedConfig(env);
-  if (c && c.bridgeUrl) return new BridgeSheets(c.bridgeUrl, c.secret);
-  const hb = request.headers.get('x-bridge-url');
-  if (hb && isBridgeUrl(hb)) return new BridgeSheets(hb, '');
-  const id = (c && c.sheetId) || parseSheetId(request.headers.get('x-sheet-id'));
-  if (id && env.GOOGLE_SERVICE_ACCOUNT) return new Sheets(env, id);
-  throw new AppError('NO_SHEET', '아직 연결된 구글 시트가 없어요.', 409);
-}
+/* ---------------- 시작할 때 상태 확인 ---------------- */
 
-async function getConfig(env, request) {
-  const keyOk = !env.APP_PASSWORD || request.headers.get('x-app-key') === env.APP_PASSWORD;
-  let saEmail = '';
-  try { saEmail = serviceAccount(env).email; } catch (e) { }
-  const c = keyOk ? await storedConfig(env) : null;
-  return {
-    version: VERSION,
-    needKey: !!env.APP_PASSWORD,
-    keyOk,
-    configured: !!(c && (c.bridgeUrl || c.sheetId)),
-    hasKV: !!env.KV,
-    hasSA: !!saEmail,
-    hasGemini: !!env.GEMINI_API_KEY,
-    hasTTS: !!env.AI
-  };
-}
-
-/* ---------------- 처음 연결 ---------------- */
-
-async function setup(env, request, body) {
-  const url = String(body.bridgeUrl || '').trim();
-  if (!isBridgeUrl(url)) throw new AppError('BAD_URL', '웹 앱 URL이 아닌 것 같아요. 배포 후 나오는 https://script.google.com/macros/s/…/exec 주소를 붙여넣어 주세요.');
-  // 이미 다른 시트가 연결돼 있고 부모 비밀번호가 있으면 확인
-  const cur = await storedConfig(env);
-  if (cur && cur.bridgeUrl && cur.bridgeUrl !== url) {
-    try {
-      const old = new BridgeSheets(cur.bridgeUrl, cur.secret);
-      if (!(await verifyPin(old, body.auth))) throw new AppError('BAD_PIN', '부모님 비밀번호가 맞지 않아요.', 403);
-    } catch (e) { if (e.code === 'BAD_PIN') throw e; }
+async function getConfig(context) {
+  const { env, request } = context;
+  const out = { version: VERSION, hasKV: !!env.KV, hasTTS: !!env.AI, needAdminKey: !!env.APP_PASSWORD, family: null, familyError: '', isAdmin: false };
+  const ids = await listFamilyIds(env);
+  // 예전(한 가정용 v6) 연결을 관리자 가정으로 옮기기
+  const legacy = await env.KV.get('config', 'json').catch(() => null);
+  if (legacy && legacy.bridgeUrl && !legacy.migratedTo && (!env.APP_PASSWORD || adminKeyOk(env, request))) {
+    const fam = await migrateLegacy(env, legacy);
+    out.code = fam.code;
+    return Object.assign(out, { family: famPublic(env, fam), isAdmin: true, migrated: true });
   }
-  // KV가 있으면 이 사이트만 쓸 수 있게 비밀값을 걸어요 (같은 주소로 다시 연결하면 기존 비밀값 사용)
-  const secret = env.KV ? ((cur && cur.bridgeUrl === url && cur.secret) || crypto.randomUUID()) : '';
+  out.bootstrap = !ids.length && !(legacy && legacy.bridgeUrl && !legacy.migratedTo);
+  out.legacyWaiting = !!(legacy && legacy.bridgeUrl && !legacy.migratedTo);
+  const code = request.headers.get('x-family');
+  let fam = code ? await familyByCode(env, code) : null;
+  if (code && !fam) out.familyError = 'NO_FAMILY';
+  // 관리자 비밀번호가 맞으면 관리자 가정 코드를 알려줘요 (관리자의 새 기기 연결용)
+  if (!fam && adminKeyOk(env, request)) {
+    for (const id of ids) { const f = await getFamily(env, id); if (f && f.admin) { fam = f; out.code = f.code; out.familyError = ''; break; } }
+  }
+  if (fam) {
+    if (fam.disabled) out.familyError = 'DISABLED';
+    else { out.family = famPublic(env, fam); out.isAdmin = !!fam.admin && (!env.APP_PASSWORD || adminKeyOk(env, request)); }
+  }
+  return out;
+}
+
+async function migrateLegacy(env, legacy) {
+  let name = '우리 가정';
+  try {
+    const lsh = new BridgeSheets(legacy.bridgeUrl, legacy.secret);
+    await ensureTabs(lsh);
+    const conf = await readConf(lsh);
+    const kid = (conf.profiles[0] || {}).name;
+    if (kid) name = kid + '네';
+  } catch (e) { }
+  const fam = await createFamily(env, { name, admin: true, bridgeUrl: legacy.bridgeUrl, secret: legacy.secret || '', title: legacy.title || '', sheetUrl: legacy.sheetUrl || '', invite: '' });
+  legacy.migratedTo = fam.id;
+  await env.KV.put('config', JSON.stringify(legacy));
+  return fam;
+}
+
+async function inviteCheck(env, code) {
+  const inv = await getInvite(env, code);
+  const site = await getSite(env);
+  if (!inv) return { ok: false, message: '없는 초대 코드예요. 코드를 다시 확인해 주세요.' };
+  if (inv.usedBy) return { ok: false, message: '이미 사용된 초대 코드예요. 관리자에게 새 코드를 받아 주세요.' };
+  return { ok: true, templateUrl: site.templateUrl || '' };
+}
+
+/* ---------------- 새 가정 만들기 / 시트 연결 ---------------- */
+
+async function connectBridge(env, url, oldSecret) {
+  if (!isBridgeUrl(url)) throw new AppError('BAD_URL', '웹 앱 URL이 아닌 것 같아요. 배포 후 나오는 https://script.google.com/macros/s/…/exec 주소를 붙여넣어 주세요.');
+  const secret = oldSecret || crypto.randomUUID();
   const sh = new BridgeSheets(url, secret);
   const info = await sh.ping(secret);
   await ensureTabs(sh);
   const conf = await readConf(sh);
   if (!conf.profiles.length) await writeConf(sh, { profiles: JSON.stringify([{ id: 'p1', name: '' }]) });
-  let saved = false;
-  if (env.KV) { await env.KV.put('config', JSON.stringify({ bridgeUrl: url, secret, title: info.title, sheetUrl: sh.url, at: Date.now() })); saved = true; }
-  return { ok: true, title: info.title, sheetUrl: sh.url, savedOnServer: saved };
+  return { secret, title: info.title || '', sheetUrl: sh.url || '' };
+}
+
+async function bridgeInUse(env, url, exceptId) {
+  for (const id of await listFamilyIds(env)) {
+    if (id === exceptId) continue;
+    const f = await getFamily(env, id);
+    if (f && f.bridgeUrl === url) return true;
+  }
+  return false;
+}
+
+async function familyCreate(context, body) {
+  const { env, request } = context;
+  const name = String(body.name || '').trim().slice(0, 20);
+  if (!name) throw new AppError('BAD_NAME', '가정 이름을 적어 주세요. (예: 민준이네)');
+  const url = String(body.bridgeUrl || '').trim();
+  const ids = await listFamilyIds(env);
+  const legacy = await env.KV.get('config', 'json').catch(() => null);
+  let inv = null, admin = false;
+  if (!ids.length && !(legacy && legacy.bridgeUrl && !legacy.migratedTo)) {
+    // 사이트를 처음 만든 사람 = 관리자
+    if (env.APP_PASSWORD && !adminKeyOk(env, request)) throw new AppError('BAD_KEY', '관리자 비밀번호(APP_PASSWORD)가 맞지 않아요.', 401);
+    admin = true;
+  } else {
+    inv = await getInvite(env, body.invite);
+    if (!inv) throw new AppError('BAD_INVITE', '없는 초대 코드예요.', 403);
+    if (inv.usedBy) throw new AppError('USED_INVITE', '이미 사용된 초대 코드예요. 관리자에게 새 코드를 받아 주세요.', 403);
+  }
+  if (!isBridgeUrl(url)) throw new AppError('BAD_URL', '웹 앱 URL이 아닌 것 같아요. 배포 후 나오는 https://script.google.com/macros/s/…/exec 주소를 붙여넣어 주세요.');
+  if (await bridgeInUse(env, url)) throw new AppError('IN_USE', '이 시트는 이미 다른 가정에 연결돼 있어요. 내 시트를 따로 만들어 주세요.', 409);
+  const c = await connectBridge(env, url, '');
+  const fam = await createFamily(env, { name, admin, bridgeUrl: url, secret: c.secret, title: c.title, sheetUrl: c.sheetUrl, invite: inv ? inv.code : '' });
+  if (inv) await useInvite(env, inv, fam.id);
+  return { ok: true, code: fam.code, family: famPublic(env, fam), title: c.title };
+}
+
+// 지금 가정의 시트를 다른 시트로 바꾸기
+async function setup(context, fam, body) {
+  const { env } = context;
+  const url = String(body.bridgeUrl || '').trim();
+  try {
+    const old = new BridgeSheets(fam.bridgeUrl, fam.secret);
+    if (!(await verifyPin(old, body.auth))) throw new AppError('BAD_PIN', '부모님 비밀번호가 맞지 않아요.', 403);
+  } catch (e) { if (e.code === 'BAD_PIN') throw e; }
+  if (url !== fam.bridgeUrl && await bridgeInUse(env, url, fam.id)) throw new AppError('IN_USE', '이 시트는 이미 다른 가정에 연결돼 있어요.', 409);
+  const c = await connectBridge(env, url, url === fam.bridgeUrl ? fam.secret : '');
+  Object.assign(fam, { bridgeUrl: url, secret: c.secret, title: c.title, sheetUrl: c.sheetUrl });
+  await saveFamily(env, fam);
+  return { ok: true, title: c.title, sheetUrl: c.sheetUrl, savedOnServer: true };
+}
+
+/* ---------------- 우리 가정 (설정 화면) ---------------- */
+
+const LIMITS = env => ({ ttsNew: Number(env.TTS_DAILY) || 400 });
+
+async function familyInfo(context, fam) {
+  const { env } = context;
+  return Object.assign(famPublic(env, fam), {
+    code: fam.code, geminiMasked: maskKey(fam.geminiKey), usage: await usageToday(env, fam.id, today(env)), limits: LIMITS(env)
+  });
+}
+
+async function familyUpdate(context, fam, sh, body) {
+  const { env } = context;
+  await requirePin(sh, body.auth);
+  if (body.name != null) {
+    const n = String(body.name).trim().slice(0, 20);
+    if (!n) throw new AppError('BAD_NAME', '가정 이름을 적어 주세요.');
+    fam.name = n;
+  }
+  if (body.geminiKey != null) {
+    const k = String(body.geminiKey).trim();
+    if (k) await checkGeminiKey(k);
+    fam.geminiKey = k;
+  }
+  await saveFamily(env, fam);
+  return familyInfo(context, fam);
+}
+
+/* ---------------- 관리자 ---------------- */
+
+async function adminRoute(context, fam, path, body) {
+  const { env, request } = context;
+  if (!fam.admin) throw new AppError('NOT_ADMIN', '관리자만 쓸 수 있어요.', 403);
+  if (env.APP_PASSWORD && !adminKeyOk(env, request)) throw new AppError('BAD_KEY', '관리자 비밀번호가 필요해요.', 401);
+  if (path === 'admin/overview') return adminOverview(context);
+  if (path === 'admin/invite') {
+    if (body.action === 'create') return { invite: await createInvite(env, body.note) };
+    if (body.action === 'delete') { await deleteInvite(env, body.code); return { ok: true }; }
+  }
+  if (path === 'admin/family') {
+    const f = await getFamily(env, String(body.id || ''));
+    if (!f) throw new AppError('NOT_FOUND', '가정을 찾지 못했어요.', 404);
+    if (f.admin && body.action !== 'enable') throw new AppError('ADMIN_FAMILY', '관리자 가정은 멈추거나 지울 수 없어요.');
+    if (body.action === 'disable' || body.action === 'enable') { f.disabled = body.action === 'disable'; await saveFamily(env, f); return { ok: true }; }
+    if (body.action === 'delete') { await deleteFamily(env, f); return { ok: true }; }
+  }
+  if (path === 'admin/site') {
+    const site = await getSite(env);
+    const t = String(body.templateUrl || '').trim();
+    const m = t.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
+    if (t && !m) throw new AppError('BAD_URL', '구글 시트 주소가 아니에요.');
+    site.templateUrl = m ? 'https://docs.google.com/spreadsheets/d/' + m[1] + '/copy' : '';
+    await saveSite(env, site);
+    return { site };
+  }
+  throw new AppError('BAD_ACTION', '알 수 없는 요청이에요.');
+}
+
+async function adminOverview(context) {
+  const { env } = context;
+  const t = today(env);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(t, -i));
+  const [ids, codes, site] = await Promise.all([listFamilyIds(env), listInviteCodes(env), getSite(env)]);
+  const fams = (await Promise.all(ids.map(id => getFamily(env, id)))).filter(Boolean);
+  const nameOf = {}; fams.forEach(f => { nameOf[f.id] = f.name; });
+  const invites = (await Promise.all(codes.map(c => getInvite(env, c)))).filter(Boolean)
+    .map(i => ({ code: i.code, note: i.note, createdAt: i.createdAt, usedBy: i.usedBy, usedAt: i.usedAt, usedName: i.usedBy ? (nameOf[i.usedBy] || '(지운 가정)') : '' }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  // 가정별로 '개수'만 셉니다. 단어·이름 같은 내용은 화면에 보내지 않아요.
+  const families = await Promise.all(fams.map(async f => {
+    const row = { id: f.id, name: f.name, admin: !!f.admin, disabled: !!f.disabled, createdAt: f.createdAt, lastSeen: f.lastSeen || '', hasGemini: !!f.geminiKey || !!(f.admin && env.GEMINI_API_KEY) };
+    const use = await usageDays(env, f.id, days);
+    row.today = use[0];
+    row.week = use.reduce((a, u) => { Object.entries(u || {}).forEach(([k, v]) => { a[k] = (a[k] || 0) + v; }); return a; }, {});
+    try {
+      const sh = new BridgeSheets(f.bridgeUrl, f.secret);
+      const [w, g, c] = await Promise.race([
+        sh.batchGet([A1(TABS.words.name, 'B2:B'), A1(TABS.log.name, 'B2:B'), A1(TABS.conf.name, 'A2:B')]),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 9000))
+      ]);
+      const dates = g.map(r => dateStr(r[0])).filter(Boolean);
+      row.stats = {
+        words: w.filter(r => String(r[0] || '').trim()).length,
+        kids: parseConf(c).profiles.length,
+        rec7: dates.filter(d => d >= days[6]).length,
+        lastStudy: dates.reduce((m, d) => d > m ? d : m, '')
+      };
+    } catch (e) { row.error = e.message || '시트에 연결하지 못했어요'; }
+    return row;
+  }));
+  families.sort((a, b) => (b.admin - a.admin) || (a.createdAt - b.createdAt));
+  return { today: t, invites, families, site, limits: LIMITS(env) };
 }
 
 async function ensureTabs(sh) {
@@ -294,6 +484,7 @@ async function getData(env, sh, pid) {
     version: VERSION, today: t, profile, profiles: conf.profiles, words: list, units,
     stats: logStats(logRows, profile.id, t), settings: settingsOf(conf, profile.id),
     hasPin: !!conf.map.pin, hasGemini: !!env.GEMINI_API_KEY, hasTTS: !!env.AI,
+    family: env.__fam ? { name: env.__fam.name, admin: !!env.__fam.admin } : null,
     sheet: { url: sh.url || ('https://docs.google.com/spreadsheets/d/' + sh.id + '/edit') }
   };
 }
@@ -347,6 +538,7 @@ async function addWords(env, sh, body) {
       { op: 'append', args: { tab: TABS.words.name, rows: out } }
     ]);
   }
+  if (fresh.length && env.__count) env.__count({ words: fresh.length });
   return { added: fresh.length, dup, data: await getData(env, sh, String(body.profile || '')) };
 }
 
@@ -540,7 +732,7 @@ async function importOld(env, sh, body) {
       id = String(x.id || '').trim();
       if (!id || ids.has(id)) id = newId();
       ids.add(id); byWord[key] = id; added++;
-      newWords.push([id, word, String(x.meaning || '').trim() || '(뜻을 입력해 주세요)', String(x.unit || '').trim(), String(x.example || '').trim(),
+      newWords.push([id, word, String(x.meaning || '').trim() || NO_MEANING, String(x.unit || '').trim(), String(x.example || '').trim(),
         String(x.phonetic || '').trim(), String(x.audio || '').trim(), dateStr(x.addedAt) || t, String(x.exampleKo || '').trim()]);
     }
     if (x.id) idMap[String(x.id)] = id;
@@ -572,24 +764,35 @@ async function importOld(env, sh, body) {
 
 /* ---------------- 예문이 없는 단어에 예문 채우기 (앱이 뒤에서 조금씩 불러요) ---------------- */
 
+const NO_MEANING = '(뜻을 입력해 주세요)';
 async function fillExamples(env, sh) {
-  if (!env.GEMINI_API_KEY) return { filled: 0, remaining: 0, updates: {} };
   const [rows] = await sh.batchGet([A1(TABS.words.name, 'A2:I')]);
   const words = rows.map(r => pad(r, 9));
   const need = [];
-  words.forEach((r, i) => { if (r[W.word].trim() && r[W.id] && !r[W.example].trim()) need.push(i); });
+  words.forEach((r, i) => {
+    if (!r[W.word].trim() || !r[W.id]) return;
+    const noEx = !r[W.example].trim() && !!env.GEMINI_API_KEY, noMean = r[W.meaning].trim() === NO_MEANING;
+    if (noEx || noMean) need.push(i);
+  });
   const batch = need.slice(0, 30);
   if (!batch.length) return { filled: 0, remaining: 0, updates: {} };
-  const res = await lookup(env, batch.map(i => ({ word: words[i][W.word].trim(), meaning: /^\(/.test(words[i][W.meaning]) ? '' : words[i][W.meaning].trim(), needMeaning: false, needExample: true, needDict: false })));
+  const res = await lookup(env, batch.map(i => {
+    const r = words[i], noMean = r[W.meaning].trim() === NO_MEANING;
+    return { word: r[W.word].trim(), meaning: noMean ? '' : r[W.meaning].trim(), needMeaning: noMean, needExample: !r[W.example].trim(), needDict: noMean && !r[W.phonetic] };
+  }));
   const data = [{ range: A1(TABS.words.name, 'I1'), values: [['예문뜻']] }], updates = {};
   let filled = 0;
   batch.forEach((i, k) => {
-    const ex = res[k].example;
-    if (!ex) return;
-    filled++;
-    data.push({ range: A1(TABS.words.name, 'E' + (i + 2)), values: [[ex]] });
-    data.push({ range: A1(TABS.words.name, 'I' + (i + 2)), values: [[res[k].exampleKo || '']] });
-    updates[words[i][W.id]] = { example: ex, exampleKo: res[k].exampleKo || '' };
+    const r = words[i], x = res[k], u = {};
+    if (x.meaning && r[W.meaning].trim() === NO_MEANING) { u.meaning = x.meaning; data.push({ range: A1(TABS.words.name, 'C' + (i + 2)), values: [[x.meaning]] }); }
+    if (x.phonetic && !r[W.phonetic]) { u.phonetic = x.phonetic; data.push({ range: A1(TABS.words.name, 'F' + (i + 2)), values: [[x.phonetic]] }); }
+    if (x.audio && !r[W.audio]) { u.audio = x.audio; data.push({ range: A1(TABS.words.name, 'G' + (i + 2)), values: [[x.audio]] }); }
+    if (x.example && !r[W.example].trim()) {
+      u.example = x.example; u.exampleKo = x.exampleKo || '';
+      data.push({ range: A1(TABS.words.name, 'E' + (i + 2)), values: [[x.example]] });
+      data.push({ range: A1(TABS.words.name, 'I' + (i + 2)), values: [[x.exampleKo || '']] });
+    }
+    if (Object.keys(u).length) { filled++; updates[r[W.id]] = u; }
   });
   if (filled) await sh.updateMany(data);
   return { filled, remaining: need.length - filled, updates, stuck: filled === 0 };
@@ -597,6 +800,13 @@ async function fillExamples(env, sh) {
 
 /* ---------------- 뜻·발음 자동 찾기 ---------------- */
 
+// 요청 하나에 바깥 호출 수가 정해져 있어서(무료 50번) 남은 횟수 안에서만 불러요
+function spend(env) {
+  const b = env.__budget;
+  if (!b) return true;
+  if (b.n <= 0) return false;
+  b.n--; return true;
+}
 async function fetchJson(url, opt, ms) {
   const r = await fetch(url, Object.assign({}, opt, { signal: AbortSignal.timeout(ms || 8000) }));
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -604,6 +814,7 @@ async function fetchJson(url, opt, ms) {
 }
 
 async function gemini(env, parts, ms) {
+  if (env.__count) env.__count({ ai: 1 });
   const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(env.GEMINI_API_KEY);
   const j = await fetchJson(url, {
@@ -617,8 +828,11 @@ async function gemini(env, parts, ms) {
 async function lookup(env, items) {
   const out = items.map(() => ({}));
   // 1) Gemini: 초등학생 눈높이의 짧은 뜻 + 아주 쉬운 예문(+ 예문 뜻)
-  const needG = items.map((it, i) => (it.needMeaning || it.needExample) ? i : -1).filter(i => i >= 0);
-  if (needG.length && env.GEMINI_API_KEY) {
+  const allG = items.map((it, i) => (it.needMeaning || it.needExample) ? i : -1).filter(i => i >= 0);
+  // 한 번에 40개씩, 요청 하나에 최대 2번 (나머지 예문은 앱이 뒤에서 채워요)
+  for (let c = 0; c < 2 && env.GEMINI_API_KEY; c++) {
+    const needG = allG.slice(c * 40, c * 40 + 40);
+    if (!needG.length || !spend(env)) break;
     try {
       const list = needG.map(i => items[i].meaning ? { word: items[i].word, meaning: items[i].meaning } : { word: items[i].word });
       const arr = await gemini(env, [{ text: [
@@ -640,19 +854,24 @@ async function lookup(env, items) {
           out[i].exampleKo = String(x.exampleKo || '').trim().slice(0, 140);
         }
       });
-    } catch (e) { /* 아래 구글 번역·사전으로 */ }
+    } catch (e) { break; /* 아래 구글 번역·사전으로 */ }
   }
   // 2) 구글 번역(보조) + 3) 사전(발음기호·녹음·예문)
-  await Promise.all(items.map(async (it, i) => {
-    const jobs = [];
-    if (it.needMeaning && !out[i].meaning) jobs.push((async () => {
+  // 뜻이 없는 단어의 번역을 먼저 예약하고, 남은 횟수로 사전(발음기호·녹음) 찾기
+  const jobs = [];
+  items.forEach((it, i) => {
+    if (!it.needMeaning || out[i].meaning || !spend(env)) return;
+    jobs.push((async () => {
       try {
         const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=' + encodeURIComponent(it.word), {}, 6000);
         const t = (j[0] || []).map(x => x[0]).join('').trim();
         if (t && t.toLowerCase() !== it.word.toLowerCase()) out[i].meaning = t;
       } catch (e) { }
     })());
-    if (it.needDict && /^[A-Za-z'-]+$/.test(it.word)) jobs.push((async () => {
+  });
+  items.forEach((it, i) => {
+    if (!it.needDict || !/^[A-Za-z'-]+$/.test(it.word) || !spend(env)) return;
+    jobs.push((async () => {
       try {
         const data = await fetchJson('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(it.word.toLowerCase()), {}, 6000);
         const d = parseDict(data);
@@ -660,8 +879,8 @@ async function lookup(env, items) {
         if (!out[i].example && it.needExample !== false) out[i].example = d.example;
       } catch (e) { }
     })());
-    await Promise.all(jobs);
-  }));
+  });
+  await Promise.all(jobs);
   return out;
 }
 
@@ -686,7 +905,7 @@ function parseDict(data) {
 
 function applyLookup(r, l) {
   l = l || {};
-  if (!String(r[W.meaning]).trim()) r[W.meaning] = l.meaning || '(뜻을 입력해 주세요)';
+  if (!String(r[W.meaning]).trim()) r[W.meaning] = l.meaning || NO_MEANING;
   if (!r[W.phonetic] && l.phonetic) r[W.phonetic] = l.phonetic;
   if (!r[W.audio] && l.audio) r[W.audio] = l.audio;
   if (!r[W.example] && l.example) { r[W.example] = l.example; if (l.exampleKo) r[W.exampleKo] = l.exampleKo; }
@@ -695,7 +914,7 @@ function applyLookup(r, l) {
 /* ---------------- 사진으로 단어 찾기 ---------------- */
 
 async function ocr(env, body) {
-  if (!env.GEMINI_API_KEY) throw new AppError('NO_KEY', '서버에 GEMINI_API_KEY가 없어요.', 400);
+  if (!env.GEMINI_API_KEY) throw new AppError('NO_KEY', '사진 인식을 쓰려면 설정 → 우리 가정에서 제미나이 API 키를 넣어 주세요.', 400);
   const data = String(body.image || '');
   if (!data || data.length > 8000000) throw new AppError('BAD_IMAGE', '사진이 없거나 너무 커요.');
   let arr;
@@ -739,7 +958,6 @@ async function toBuffer(out) {
 
 async function tts(context, url) {
   const { env } = context;
-  checkKey(env, url.searchParams.get('k') || context.request.headers.get('x-app-key'));
   const text = String(url.searchParams.get('text') || '').trim().slice(0, 200);
   if (!text) throw new AppError('NO_TEXT', '읽을 글자가 없어요.');
   let voice = String(url.searchParams.get('v') || env.TTS_VOICE || 'asteria').toLowerCase();
@@ -749,9 +967,17 @@ async function tts(context, url) {
   const headers = { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable' };
   const cacheReq = new Request('https://tts-cache.local/' + encodeURIComponent(key));
   const cache = typeof caches !== 'undefined' ? caches.default : null;
+  // 이미 만든 소리는 누구나 같이 써요 (단어 소리는 개인 정보가 아니에요)
   if (cache) { const hit = await cache.match(cacheReq); if (hit) return hit; }
-  let buf = env.KV ? await env.KV.get(key, 'arrayBuffer') : null;
+  // 짧은 단어 소리만 KV에 오래 저장 (KV 쓰기 하루 1,000번 한도를 아끼려고 긴 예문은 캐시에만)
+  const keep = env.KV && text.length <= 24;
+  let buf = keep ? await env.KV.get(key, 'arrayBuffer') : null;
   if (!buf) {
+    // 새로 만드는 건 연결된 가정만, 하루 한도 안에서
+    const fam = await familyByCode(env, url.searchParams.get('f') || context.request.headers.get('x-family'));
+    if (!fam || fam.disabled) throw new AppError('NO_FAMILY', '가정 코드가 없어 소리를 만들 수 없어요.', 401);
+    const day = today(env);
+    if (((await usageToday(env, fam.id, day)).ttsNew || 0) >= LIMITS(env).ttsNew) throw new AppError('TTS_LIMIT', '오늘 새 서버 음성을 만들 수 있는 양을 다 썼어요. 내일 다시 되거나, 그동안 사전 녹음·기기 목소리로 읽어요.', 429);
     if (!env.AI) throw new AppError('NO_AI', '서버 음성(Workers AI)이 연결되지 않았어요.', 503);
     // 목소리(speaker)는 꼭 넣어서 요청해요. 형식 옵션만 바꿔 가며 다시 시도
     const tries = [{ text, speaker: voice, encoding: 'mp3' }, { text, speaker: voice }];
@@ -770,7 +996,8 @@ async function tts(context, url) {
       } catch (e) { lastErr = e.message; }
     }
     if (!buf) throw new AppError('TTS_FAIL', '음성을 만들지 못했어요: ' + lastErr, 502);
-    if (env.KV) context.waitUntil(env.KV.put(key, buf));
+    countUsage(env, fam.id, day, { ttsNew: 1 }, context.waitUntil);
+    if (keep) context.waitUntil(env.KV.put(key, buf).catch(() => { }));
   }
   const resp = new Response(buf, { headers });
   if (cache) context.waitUntil(cache.put(cacheReq, resp.clone()));

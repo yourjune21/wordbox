@@ -1,5 +1,5 @@
 // 단어 상자 서비스 워커: 앱 화면은 인터넷이 잠깐 끊겨도 열리고, 한 번 들은 발음은 저장해 둬요.
-const VERSION = 'wordbox-6.1';
+const VERSION = 'wordbox-6.1.1';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 const TTS_CACHE = 'wordbox-tts';
 
@@ -29,8 +29,8 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  // 나머지 API는 항상 서버에서
-  if (url.origin === location.origin && url.pathname.startsWith('/api/')) return;
+  // 나머지 API와 연결 코드는 항상 서버에서
+  if (url.origin === location.origin && (url.pathname.startsWith('/api/') || url.pathname === '/bridge.gs')) return;
 
   // 화면(HTML): 서버 먼저, 안 되면 저장본
   if (req.mode === 'navigate') {

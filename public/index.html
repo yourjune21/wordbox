@@ -1910,7 +1910,7 @@ function gateSheet(msg){
       <li>단어를 저장할 구글 시트를 열어요. 없으면 <a href="https://sheets.new" target="_blank" rel="noopener"><b>새 시트 만들기 ↗</b></a></li>
       <li>시트 메뉴 <b>확장 프로그램 → Apps Script</b>를 열고, 원래 있던 내용을 지운 뒤
         <button class="btn sm soft" id="gsCopy" style="vertical-align:middle;margin:2px 0;">📋 연결 코드 복사</button> 해서 붙여넣고 <b>저장(💾)</b>해요.
-        <a href="/bridge.gs" target="_blank" rel="noopener" class="small">코드 보기</a></li>
+        <a href="#" id="gsView" class="small">코드 보기</a></li>
       <li>오른쪽 위 <b>배포 → 새 배포</b> → 유형 ⚙️에서 <b>웹 앱</b> 선택 →
         실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → <b>배포</b> → 권한 승인<br>
         <span class="small">('확인되지 않은 앱' 경고가 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b>을 눌러요. 내가 만든 스크립트라 괜찮아요)</span></li>
@@ -1921,9 +1921,26 @@ function gateSheet(msg){
     <div class="row nw" style="margin-top:14px;">${changing ? '<button class="btn lg sec" id="gsNo">취소</button>' : ''}<button class="btn lg grow" id="gsGo">연결하기</button></div>
   </div>`, () => {
     const no = $('#gsNo'); if(no) no.onclick = closeGate;
+    const getCode = async () => { const r = await fetch('/bridge.gs', { cache:'no-store' }); return new TextDecoder('utf-8').decode(await r.arrayBuffer()); };
+    $('#gsView').onclick = async e => {
+      e.preventDefault();
+      try{
+        const code = await getCode();
+        openSheet(`<h2>연결 코드</h2><p class="sub">아래 코드를 통째로 복사해서 Apps Script에 붙여넣으세요.</p>
+          <textarea class="field" id="codeBox" readonly spellcheck="false" style="min-height:52vh;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;white-space:pre;">${esc(code)}</textarea>
+          <div class="sheet-foot"><button class="btn block lg" id="codeCopy">📋 전체 복사</button></div>`, () => {
+          $('#codeCopy').onclick = async () => {
+            const ta = $('#codeBox');
+            try{ await navigator.clipboard.writeText(ta.value); }
+            catch(err){ ta.focus(); ta.select(); document.execCommand('copy'); }
+            toast('연결 코드를 복사했어요.');
+          };
+        });
+      }catch(err){ toast('코드를 불러오지 못했어요.'); }
+    };
     $('#gsCopy').onclick = async () => {
       try{
-        const code = await (await fetch('/bridge.gs', { cache:'no-store' })).text();
+        const code = await getCode();
         try{ await navigator.clipboard.writeText(code); }
         catch(e){ const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
         toast('연결 코드를 복사했어요. Apps Script에 붙여넣어 주세요.');

@@ -11,6 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script>try{var _t=JSON.parse(localStorage.getItem("wb-theme")||"\"\"");if(_t)document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -245,6 +246,56 @@ input[type=range]{accent-color:var(--accent);}
 .tile-kb{max-width:420px;margin:0 auto 14px;} .tile-kb .field{text-align:center;font-size:1.25rem;font-weight:700;letter-spacing:.06em;}
 .shake{animation:shk .3s;} @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .admin-btn{font-size:.95rem;width:32px;height:32px;opacity:.75;}
+/* ===== 디자인 테마 (설정 → 🎨 디자인) ===== */
+html[data-theme="a"]{--bg:#F6F7F9;--card:#fff;--line:#ECEEF2;--line2:#F1F3F6;--ink:#111827;--ink2:#4B5563;--ink3:#8A919E;--accent:#2F5BEA;--accent-d:#2449C9;--accent-s:#E8EDFD;--good:#0F9D7A;--good-s:#E8F7F2;--r:20px;--r-sm:14px;--sh:none;}
+html[data-theme="a"] body,html[data-theme="a"] button,html[data-theme="a"] input,html[data-theme="a"] textarea,html[data-theme="a"] select{font-family:'Noto Sans KR',system-ui,sans-serif;}
+html[data-theme="a"] .en,html[data-theme="a"] .ring .n,html[data-theme="a"] .stat .n,html[data-theme="a"] .dday .n{font-family:'Inter','Noto Sans KR',sans-serif;letter-spacing:-.02em;}
+html[data-theme="a"] .card,html[data-theme="a"] .stat,html[data-theme="a"] .mode{border-color:transparent;}
+html[data-theme="a"] .icon-btn{border-color:transparent;background:transparent;}
+html[data-theme="a"] .opt{border-radius:16px;}
+html[data-theme="a"] .btn.good{background:var(--accent);} html[data-theme="a"] .btn.good:hover{background:var(--accent-d);}
+html[data-theme="a"] .dday{background:var(--accent-s);color:var(--accent);}
+html[data-theme="a"] .nav{border-top-color:var(--line);}
+html[data-theme="a"] .nav-items button.active{background:transparent;}
+
+html[data-theme="b"]{--bg:#FBF8F3;--card:#fff;--line:#EDE7DD;--line2:#F3EFE8;--ink:#2B2540;--ink2:#665E80;--ink3:#8F88A4;--accent:#6E4FD8;--accent-d:#5A3CC4;--accent-s:#EEEAFE;--good:#2E9B6A;--good-s:#E3F5EC;--r:24px;--r-sm:16px;--sh:0 1px 0 #EDE7DD;}
+html[data-theme="b"] .topbar .hi,html[data-theme="b"] .card h2,html[data-theme="b"] .gate h2,html[data-theme="b"] .sheet h2,html[data-theme="b"] .big-kor,html[data-theme="b"] .mode .t{font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;}
+html[data-theme="b"] .en,html[data-theme="b"] .ring .n,html[data-theme="b"] .stat .n,html[data-theme="b"] .dday .n{font-family:'Nunito','Noto Sans KR',sans-serif;font-weight:900;}
+html[data-theme="b"] .card,html[data-theme="b"] .stat,html[data-theme="b"] .mode,html[data-theme="b"] .icon-btn{border-color:transparent;}
+html[data-theme="b"] .card:has(.ring){background:#EEEAFE;}
+html[data-theme="b"] .card:has(.exam){background:#FFE9D9;}
+html[data-theme="b"] .dday{background:#fff;color:#C2582A;}
+html[data-theme="b"] .btn:not(.sec):not(.soft):not(.good):not(.bad):not(:disabled),html[data-theme="b"] .btn.good{background:#3B2F63;}
+html[data-theme="b"] .btn.lg{border-radius:18px;}
+html[data-theme="b"] .tile{box-shadow:0 3px 0 #E4DCCF;border-color:transparent;}
+html[data-theme="b"] .nav{left:12px;right:12px;bottom:calc(10px + var(--safe-b));border-radius:22px;border:none;box-shadow:0 6px 20px rgba(59,47,99,.12);padding:6px;}
+html[data-theme="b"] .nav-items button.active{background:#3B2F63;color:#fff;}
+html[data-theme="b"] .main{padding-bottom:calc(var(--nav-h) + 44px + var(--safe-b));}
+html[data-theme="b"] .fab{bottom:calc(var(--nav-h) + 30px + var(--safe-b));background:#3B2F63;}
+
+html[data-theme="c"]{--bg:#F2F1EC;--card:#fff;--line:#E3E1D9;--line2:#ECEAE3;--ink:#15192B;--ink2:#555A6B;--ink3:#767A89;--accent:#15192B;--accent-d:#000;--accent-s:#E6E4DC;--good:#0B7A54;--good-s:#DDF0E6;--bad:#C8451C;--bad-s:#FBE3DA;--r:14px;--r-sm:10px;--sh:none;}
+html[data-theme="c"] body,html[data-theme="c"] button,html[data-theme="c"] input,html[data-theme="c"] textarea,html[data-theme="c"] select{font-family:'IBM Plex Sans KR','Noto Sans KR',sans-serif;}
+html[data-theme="c"] .en,html[data-theme="c"] .ring .n,html[data-theme="c"] .stat .n,html[data-theme="c"] .dday .n,html[data-theme="c"] .ver{font-family:'Space Grotesk','IBM Plex Sans KR',sans-serif;font-weight:700;}
+html[data-theme="c"] .card,html[data-theme="c"] .stat,html[data-theme="c"] .mode{border-color:transparent;}
+html[data-theme="c"] .card:has(.ring){background:#15192B;color:#fff;}
+html[data-theme="c"] .card:has(.ring) .sub,html[data-theme="c"] .card:has(.ring) .small,html[data-theme="c"] .card:has(.ring) .ring .t{color:#C4C8D8;}
+html[data-theme="c"] .card:has(.ring) .btn.good,html[data-theme="c"] .card:has(.ring) .btn:not(.sec):not(.soft){background:#FFD23F;color:#15192B;}
+html[data-theme="c"] .card:has(.exam){background:#C8451C;color:#fff;}
+html[data-theme="c"] .card:has(.exam) .sub,html[data-theme="c"] .card:has(.exam) .small{color:#FFE3D8;}
+html[data-theme="c"] .card:has(.exam) .btn.sec{background:rgba(255,255,255,.16);color:#fff;border-color:transparent;}
+html[data-theme="c"] .card:has(.exam) .btn.soft{background:#fff;color:#15192B;}
+html[data-theme="c"] .dday{background:#fff;color:#C8451C;}
+html[data-theme="c"] .chip.on{background:#15192B;}
+html[data-theme="c"] .nav-items button.active{background:#15192B;color:#FFD23F;}
+html[data-theme="c"] .nav-items button.active .i{filter:none;}
+
+.theme-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px;}
+.theme-pick button{border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;background:#fff;color:#1D2433;}
+.theme-pick button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-s);}
+.theme-pick .sw{display:flex;gap:4px;margin-bottom:8px;}
+.theme-pick .sw i{flex:1;height:22px;border-radius:6px;}
+.theme-pick .tn{font-weight:800;font-size:.9rem;} .theme-pick .td{font-size:.75rem;color:#6B7280;margin-top:2px;line-height:1.4;}
+
 .tile{min-width:50px;height:52px;padding:0 12px;border-radius:12px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--sh);font-family:'Nunito',sans-serif;font-size:1.6rem;font-weight:800;transition:transform .08s,border-color .12s;}
 .tile:hover{border-color:var(--accent);}
 .tile:active{transform:scale(.95);}
@@ -456,7 +507,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '7.0', APP_DATE = '2026-12-04';
+const APP_VERSION = '7.1', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -487,17 +538,26 @@ function shuffle(a){ a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j 
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2500); }
 let busyN = 0;
 function busy(on, label){ busyN = Math.max(0, busyN + (on ? 1 : -1)); if(label) $('#busy').textContent = label; $('#busy').classList.toggle('show', busyN > 0); }
-const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-profile', KEY_TILEKB = 'wb-tilekb';
+const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-profile', KEY_TILEKB = 'wb-tilekb', KEY_THEME = 'wb-theme';
 const API = { key: '', family: '' };
 let CFG = { hasTTS:false, family:null };
-async function api(path, body){
-  const opt = { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } };
-  if(API.key) opt.headers['x-app-key'] = API.key;
-  if(API.family) opt.headers['x-family'] = API.family;
+/* 헤더에는 영문·숫자만 실을 수 있어서(한글 비밀번호면 fetch가 바로 실패해요) 그 밖의 글자는 인코딩해서 보내요 */
+const hdr = v => /^[\x20-\x7E]*$/.test(String(v)) ? String(v) : encodeURIComponent(String(v));
+async function api(path, body, attempt){
+  attempt = attempt || 0;
+  const opt = { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, cache: 'no-store' };
+  if(API.key) opt.headers['x-app-key'] = hdr(API.key);
+  if(API.family) opt.headers['x-family'] = hdr(API.family);
   if(body) opt.body = JSON.stringify(body);
   let r;
   try{ r = await fetch('/api/' + path, opt); }
-  catch(e){ const er = new Error('인터넷 연결을 확인해 주세요.'); er.code = 'OFFLINE'; throw er; }
+  catch(e){
+    /* 휴대폰은 네트워크가 바뀌는 순간 요청이 끊기곤 해요: 읽기 요청은 두 번 더 다시 시도 */
+    if(!body && attempt < 2){ await sleep(800 * (attempt + 1)); return api(path, body, attempt + 1); }
+    const er = new Error('서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+    er.code = 'OFFLINE'; er.detail = `${e && e.name || 'Error'}: ${e && e.message || e} · 온라인: ${navigator.onLine ? '예' : '아니요'} · /api/${path.split('?')[0]}`;
+    throw er;
+  }
   let j = null;
   try{ j = await r.json(); }catch(e){}
   if(!r.ok || !j){ const er = new Error((j && j.message) || ('서버 오류 (' + r.status + ')')); er.code = (j && j.error) || 'HTTP_' + r.status; throw er; }
@@ -1762,6 +1822,36 @@ function fillVoiceSelect(sel){
 $('#settingsBtn').onclick = () => { if(S.data) requireParent(openSettings); };
 $('#adminBtn').onclick = () => { if(S.data) requireParent(openAdmin); };
 
+/* ---------- 디자인 테마 (이 기기에만 저장) ---------- */
+const THEMES = [
+  { k:'', n:'기본', d:'지금까지 쓰던 디자인', sw:['#F4F6F9','#3D6BF2','#16A36A'] },
+  { k:'a', n:'A · 미니멀 블루', d:'흰 카드, 넓은 여백, 파란 포인트', sw:['#F6F7F9','#2F5BEA','#111827'], font:'Inter:wght@500;700;800' },
+  { k:'b', n:'B · 파스텔 스터디', d:'따뜻한 바탕, 파스텔 카드, 둥근 글씨', sw:['#FBF8F3','#EEEAFE','#3B2F63'], font:'Jua' },
+  { k:'c', n:'C · 컬러 블록', d:'진한 남색·주황 색면, 큰 숫자', sw:['#F2F1EC','#15192B','#C8451C'], font:'Space+Grotesk:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;700' }
+];
+function applyTheme(k){
+  const t = THEMES.find(x => x.k === k) || THEMES[0];
+  if(t.k) document.documentElement.setAttribute('data-theme', t.k); else document.documentElement.removeAttribute('data-theme');
+  if(t.font && !document.getElementById('font-' + t.k)){
+    const l = document.createElement('link'); l.id = 'font-' + t.k; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + t.font + '&display=swap'; document.head.appendChild(l);
+  }
+  const mc = document.querySelector('meta[name="theme-color"]'); if(mc) mc.setAttribute('content', t.k ? t.sw[0] : '#3D6BF2');
+}
+function themePickHtml(){
+  const cur = lsGet(KEY_THEME, '');
+  return `<div class="theme-pick" id="themePick">${THEMES.map(t => `<button type="button" class="${t.k === cur ? 'on' : ''}" data-theme-k="${t.k}" aria-pressed="${t.k === cur}">
+    <div class="sw">${t.sw.map(c => `<i style="background:${c};${c.toUpperCase() === '#FFFFFF' || /^#F/i.test(c) ? 'box-shadow:inset 0 0 0 1px #E5E7EB;' : ''}"></i>`).join('')}</div>
+    <div class="tn">${t.n}</div><div class="td">${t.d}</div></button>`).join('')}</div>`;
+}
+function bindThemePick(root){
+  $$('[data-theme-k]', root).forEach(b => b.onclick = () => {
+    const k = b.dataset.themeK; lsSet(KEY_THEME, k); applyTheme(k);
+    $$('[data-theme-k]', root).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    toast(`'${(THEMES.find(t => t.k === k) || THEMES[0]).n}' 디자인으로 바꿨어요. (이 기기에만 적용)`);
+  });
+}
+
 /* ---------- 설정 → 우리 가정 ---------- */
 const USE_NAMES = { req:'앱 사용(요청)', words:'넣은 단어', ai:'AI(뜻·예문)', ocr:'사진 인식', ttsNew:'새 서버 음성' };
 async function loadFamilyBox(){
@@ -1896,6 +1986,9 @@ function openSettings(){
   openSheet(`<h2>설정</h2>
     <p class="sub" style="margin:0;">학습 설정은 <b>${esc(prof.name || '아이')}</b>에게 적용돼요. 소리·글자 크기는 이 기기에만 저장돼요.</p>
 
+    <div class="set-group"><h3>🎨 디자인 — 이 기기</h3><div class="set-box"><div class="set-row" style="display:block;border:none;">
+      <div class="d">누르면 바로 바뀌어요. 기기마다 따로 고를 수 있어요.</div>${themePickHtml()}</div></div></div>
+
     <div class="set-group"><h3>🔊 소리 — 이 기기</h3><div class="set-box">
       ${row('발음 소리', '서버 음성은 어느 기기에서나 같은 원어민 목소리예요. 안 되면 사전 녹음 → 기기 목소리 순서로 대신 읽어요.', sel('vSrc', srcOpts, d.source))}
       <div class="set-row" style="display:block;" id="srvRow"><div class="t">서버 목소리</div>
@@ -1970,6 +2063,7 @@ function openSettings(){
 
     <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="sReset">기본값</button><button class="btn lg grow" id="sSave">저장</button></div></div>`, sh => {
     let pinOff = false;
+    bindThemePick(sh);
     loadFamilyBox();
     fillVoiceSelect($('#vSel'));
     const showRows = () => { const v = $('#vSrc').value; $('#srvRow').classList.toggle('hidden', v === 'device' || !CFG.hasTTS); };
@@ -2455,7 +2549,7 @@ async function reloadData(afterSwitch){
     if(['NO_SHEET', 'NO_ACCESS', 'BRIDGE', 'BAD_SECRET'].includes(e.code)){ gateSheet(e.code === 'NO_SHEET' ? '' : errMsg(e)); return false; }
     if(e.code === 'NO_FAMILY'){ setFamily(''); CFG.family = null; gateWelcome(errMsg(e)); return false; }
     if(e.code === 'DISABLED'){ showFatal('사용이 멈춘 가정이에요', errMsg(e)); return false; }
-    if(!S.data) showFatal('단어 상자를 열지 못했어요', errMsg(e));
+    if(!S.data) showFatal('단어 상자를 열지 못했어요', errMsg(e), e.detail || e.code);
     else toast('불러오지 못했어요: ' + errMsg(e));
     return false;
   }
@@ -2482,9 +2576,10 @@ $('#reloadBtn').onclick = async () => {
   await flushAll();
   if(await reloadData()) toast('시트에서 다시 불러왔어요!');
 };
-function showFatal(title, detail){
+function showFatal(title, detail, tech){
   $('#v-home').innerHTML = `<div class="card"><div class="empty"><div class="e">⚠️</div><b>${esc(title)}</b><br><span class="small" style="word-break:break-all;">${esc(detail || '')}</span>
-    <br><br><button class="btn sm soft" onclick="location.reload()">다시 시도</button></div></div>`;
+    <br><br><button class="btn sm soft" onclick="location.reload()">다시 시도</button>
+    ${tech ? `<details style="margin-top:14px;text-align:left;"><summary class="small muted">자세한 오류 정보</summary><div class="small muted" style="word-break:break-all;margin-top:6px;">${esc(tech)}<br>화면 v${APP_VERSION} · <a href="/api/config" target="_blank" rel="noopener">서버 상태 직접 열어보기</a></div></details>` : ''}</div></div>`;
   $('#lvText').textContent = '';
 }
 window.addEventListener('unhandledrejection', e => { if(!S.data) showFatal('처리 중 오류가 났어요', errMsg(e.reason)); });
@@ -2509,6 +2604,7 @@ function startApp(){
   reloadData().then(ok => { if(ok && S.data.profiles.length > 1) openProfiles(true); });
 }
 (async function init(){
+  applyTheme(lsGet(KEY_THEME, ''));
   renderVersion();
   API.key = lsGet(KEY_APPKEY, '');
   API.family = lsGet(KEY_FAMILY, '');
@@ -2521,7 +2617,7 @@ function startApp(){
   const hashCode = h ? h[2].toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
   if(h && h[1] === 'join' && hashCode !== API.family){ setFamily(hashCode); S.profileId = ''; }
   try{ CFG = await api('config'); }
-  catch(e){ showFatal('서버에 연결하지 못했어요', errMsg(e)); return; }
+  catch(e){ showFatal('서버에 연결하지 못했어요', errMsg(e), e.detail || (e.code + ' ' + errMsg(e))); return; }
   if(CFG.code && CFG.code !== API.family){ setFamily(CFG.code); if(CFG.migrated) setTimeout(() => toast('여러 가정용(v7)으로 바뀌었어요. 설정 → 우리 가정에서 가정 코드를 볼 수 있어요.'), 1500); }
   if(!CFG.family){
     const bad = API.family && CFG.familyError;

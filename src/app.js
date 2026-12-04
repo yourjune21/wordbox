@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '7.0';
+export const VERSION = '7.1';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -117,7 +117,13 @@ export async function handle(context) {
   }
 }
 
-const adminKeyOk = (env, request) => !!env.APP_PASSWORD && request.headers.get('x-app-key') === env.APP_PASSWORD;
+// 화면은 영문·숫자가 아닌 글자를 인코딩해서 보내요 (예: 한글 비밀번호)
+function headerVal(request, name) {
+  const v = request.headers.get(name) || '';
+  if (!/%[0-9A-Fa-f]{2}/.test(v)) return v;
+  try { return decodeURIComponent(v); } catch (e) { return v; }
+}
+const adminKeyOk = (env, request) => !!env.APP_PASSWORD && (headerVal(request, 'x-app-key') === env.APP_PASSWORD || request.headers.get('x-app-key') === env.APP_PASSWORD);
 
 async function requireFamily(context) {
   const { env, request } = context;
@@ -172,6 +178,13 @@ async function getConfig(context) {
 }
 
 async function migrateLegacy(env, legacy) {
+  // 두 기기가 동시에 열어도 관리자 가정이 두 개 생기지 않게
+  for (const id of await listFamilyIds(env)) {
+    const f = await getFamily(env, id);
+    if (f && f.admin && f.bridgeUrl === legacy.bridgeUrl) {
+      legacy.migratedTo = f.id; await env.KV.put('config', JSON.stringify(legacy)); return f;
+    }
+  }
   let name = '우리 가정';
   try {
     const lsh = new BridgeSheets(legacy.bridgeUrl, legacy.secret);

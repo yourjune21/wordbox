@@ -455,7 +455,8 @@ window.addEventListener('error', function(e){
   if(!box){
     box = document.createElement('div'); box.id = 'errbox';
     box.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:9999;background:#fff0f0;color:#900;border:2px solid #c00;border-radius:12px;padding:12px;font:13px/1.5 monospace;white-space:pre-wrap;word-break:break-all;max-height:60vh;overflow:auto;';
-    box.textContent = '⚠️ 화면 코드 오류 (이 상자를 캡처해서 보내주세요)\n';
+    box.textContent = '⚠️ 화면 코드 오류 (이 상자를 캡처해서 보내주세요 · 누르면 닫혀요)\n';
+    box.onclick = function(){ box.remove(); };
     document.body.appendChild(box);
   }
   box.textContent += '- ' + (e.message || '알 수 없는 오류') + ' [줄 ' + (e.lineno || '?') + ':' + (e.colno || '?') + ']\n';
@@ -507,7 +508,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '7.4', APP_DATE = '2026-12-04';
+const APP_VERSION = '7.5', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -1500,6 +1501,8 @@ function closeSheet(){ $('#sheetWrap').classList.remove('open'); stopAudio(); }
 $('#sheetBd').onclick = closeSheet;
 
 function requireParent(cb){
+  /* 업데이트 직후처럼 아직 단어를 불러오는 중에 버튼을 누르면 잠시 기다리게 */
+  if(!S.data){ toast('아직 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'); return; }
   if(!S.data.hasPin || S.parentPin !== null) return cb();
   pinPad('부모님 확인', '비밀번호 4자리를 입력해 주세요', async pin => {
     const ok = await call('verifyPin', '확인 중…', pin);

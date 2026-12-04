@@ -1,0 +1,13 @@
+{
+  "name": "wordbox",
+  "version": "6.1.0",
+  "private": true,
+  "description": "단어 상자 — 초등 영어 단어 시험 대비 웹앱 (Cloudflare Pages + Google Sheets)",
+  "scripts": {
+    "dev": "wrangler pages dev public --kv KV"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "type": "module"
+}

@@ -4,7 +4,7 @@
 import { AppError, Sheets, A1, parseSheetId, serviceAccount } from './google.js';
 import { BridgeSheets, isBridgeUrl } from './bridge.js';
 
-export const VERSION = '6.3';
+export const VERSION = '6.5';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일'] },
@@ -504,7 +504,19 @@ async function importOld(env, sh, body) {
   const items = Array.isArray(body.words) ? body.words.slice(0, 3000) : [];
   const oldLogs = Array.isArray(body.logs) ? body.logs.slice(0, 20000) : [];
   if (!pid) throw new AppError('NO_PROFILE', '아이 정보가 없어요.');
-  const [wRows, lRows, gRows] = await sh.batchGet([A1(TABS.words.name, 'A2:H'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'A2:D')]);
+  let [wRows, lRows, gRows] = await sh.batchGet([A1(TABS.words.name, 'A2:H'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'A2:D')]);
+  let removed = 0;
+  if (body.replace) {
+    // 기존 단어·학습 단계·학습 기록을 모두 지우고 시작 (아이·설정·단원 시험일은 그대로)
+    const meta = await sh.meta();
+    const idOf = name => ((meta.sheets || []).find(x => x.properties.title === name) || {}).properties;
+    const del = [[TABS.words.name, wRows.length], [TABS.learn.name, lRows.length], [TABS.log.name, gRows.length]]
+      .filter(([name, n]) => n > 0 && idOf(name))
+      .map(([name, n]) => ({ deleteDimension: { range: { sheetId: idOf(name).sheetId, dimension: 'ROWS', startIndex: 1, endIndex: n + 1 } } }));
+    removed = wRows.filter(r => String(r[W.word] || '').trim()).length;
+    await sh.batchUpdate(del);
+    wRows = []; lRows = []; gRows = [];
+  }
   const byWord = {}, ids = new Set();
   wRows.forEach(r => { r = pad(r, 8); if (r[W.word].trim()) { byWord[r[W.word].trim().toLowerCase()] = r[W.id]; ids.add(r[W.id]); } });
   const learned = new Set();
@@ -549,7 +561,7 @@ async function importOld(env, sh, body) {
     { op: 'append', args: { tab: TABS.learn.name, rows: newLearn } },
     { op: 'append', args: { tab: TABS.log.name, rows: logs } }
   ]);
-  return { ok: true, added, merged, progress, logs: logs.length, data: await getData(env, sh, pid) };
+  return { ok: true, replaced: !!body.replace, removed, added, merged, progress, logs: logs.length, data: await getData(env, sh, pid) };
 }
 
 /* ---------------- 뜻·발음 자동 찾기 ---------------- */
@@ -696,7 +708,7 @@ async function tts(context, url) {
   let voice = String(url.searchParams.get('v') || env.TTS_VOICE || 'asteria').toLowerCase();
   if (!VOICES.includes(voice)) voice = 'asteria';
   const model = env.TTS_MODEL || '@cf/deepgram/aura-1';
-  const key = 'tts:' + model + ':' + voice + ':' + text.toLowerCase();
+  const key = 'tts2:' + model + ':' + voice + ':' + text.toLowerCase();
   const headers = { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable' };
   const cacheReq = new Request('https://tts-cache.local/' + encodeURIComponent(key));
   const cache = typeof caches !== 'undefined' ? caches.default : null;
@@ -704,11 +716,23 @@ async function tts(context, url) {
   let buf = env.KV ? await env.KV.get(key, 'arrayBuffer') : null;
   if (!buf) {
     if (!env.AI) throw new AppError('NO_AI', '서버 음성(Workers AI)이 연결되지 않았어요.', 503);
-    let out;
-    try { out = await env.AI.run(model, { text, speaker: voice, encoding: 'mp3' }, { returnRawResponse: true }); }
-    catch (e) { out = await env.AI.run(model, { text }, { returnRawResponse: true }); }
-    buf = await toBuffer(out);
-    if (!buf || buf.byteLength < 200) throw new AppError('TTS_FAIL', '음성을 만들지 못했어요.', 502);
+    // 목소리(speaker)는 꼭 넣어서 요청해요. 형식 옵션만 바꿔 가며 다시 시도
+    const tries = [{ text, speaker: voice, encoding: 'mp3' }, { text, speaker: voice }];
+    let lastErr = '';
+    for (const input of tries) {
+      try {
+        const out = await env.AI.run(model, input, { returnRawResponse: true });
+        if (out instanceof Response && !out.ok) { lastErr = 'HTTP ' + out.status + ' ' + (await out.text()).slice(0, 120); continue; }
+        if (out instanceof Response && /json/.test(out.headers.get('content-type') || '')) {
+          const j = await out.json().catch(() => ({}));
+          if (j && typeof j.audio === 'string') { buf = await toBuffer(j); }
+          else { lastErr = JSON.stringify(j).slice(0, 120); continue; }
+        } else buf = await toBuffer(out);
+        if (buf && buf.byteLength >= 200) break;
+        buf = null;
+      } catch (e) { lastErr = e.message; }
+    }
+    if (!buf) throw new AppError('TTS_FAIL', '음성을 만들지 못했어요: ' + lastErr, 502);
     if (env.KV) context.waitUntil(env.KV.put(key, buf));
   }
   const resp = new Response(buf, { headers });

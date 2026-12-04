@@ -165,7 +165,7 @@ export const env = {
     async get(k, type) { const v = kvStore.get(k); if (v == null) return null; return type === 'json' ? JSON.parse(v) : v; },
     async put(k, v) { kvStore.set(k, v); }
   },
-  AI: { async run(model, input) { aiCalls.push(input.text); return new Response(MP3, { headers: { 'content-type': 'audio/mpeg' } }); } }
+  AI: { async run(model, input) { aiCalls.push(input.text + '|' + input.speaker); return new Response(MP3, { headers: { 'content-type': 'audio/mpeg' } }); } }
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };

@@ -297,6 +297,7 @@ input[type=range]{accent-color:var(--accent);}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 24px + var(--safe-b));transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:.92rem;opacity:0;pointer-events:none;transition:all .22s;z-index:100;max-width:88vw;text-align:center;box-shadow:var(--sh-lg);}
 .toast.show{opacity:1;transform:translate(-50%,0);}
+.sheet-wrap.open ~ .toast{bottom:auto;top:calc(14px + var(--safe-t));}
 .busy{position:fixed;top:calc(12px + var(--safe-t));left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--line);padding:7px 14px;border-radius:99px;font-size:.85rem;font-weight:600;z-index:110;display:none;box-shadow:var(--sh-lg);}
 .busy.show{display:block;}
 .busy::before{content:'⏳ ';}
@@ -450,7 +451,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '6.3', APP_DATE = '2026-12-04';
+const APP_VERSION = '6.5', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -513,7 +514,7 @@ function run(fn, ...a){
     case 'saveUnit': return api('units', { unit:a[0], examDate:a[1], auth });
     case 'profiles': return api('profiles', Object.assign({ auth }, a[0]));
     case 'ocrImage': return api('ocr', { image:a[0], mime:a[1] }).then(r => r.items);
-    case 'importOld': return api('import', { profile:pid, auth, words:a[0].words, logs:a[0].logs });
+    case 'importOld': return api('import', { profile:pid, auth, words:a[0].words, logs:a[0].logs, replace:!!a[1] });
     default: return Promise.reject(new Error('unknown ' + fn));
   }
 }
@@ -712,7 +713,7 @@ function speakTTS(text, rate, times, token, attempt){
 }
 
 function ttsUrl(text, voice){
-  return '/api/tts?text=' + encodeURIComponent(text) + '&v=' + encodeURIComponent(voice || D.ttsVoice || 'asteria') + (API.key ? '&k=' + encodeURIComponent(API.key) : '');
+  return '/api/tts?r=2&text=' + encodeURIComponent(text) + '&v=' + encodeURIComponent(voice || D.ttsVoice || 'asteria') + (API.key ? '&k=' + encodeURIComponent(API.key) : '');
 }
 /* 음성 파일 목록을 차례로 시도 */
 function playUrls(list, slow, times, token, onFail){
@@ -728,7 +729,7 @@ function playUrls(list, slow, times, token, onFail){
       sndStatus.last = '✗ ' + item.label + ': ' + why;
       tryAt(i + 1);
     };
-    player.onplaying = () => { if(done || token !== speakToken){ try{ player.pause(); }catch(e){} return; } started = true; sndStatus.last = '✓ ' + item.label + ' 재생 중'; };
+    player.onplaying = () => { if(done || token !== speakToken){ try{ player.pause(); }catch(e){} return; } started = true; if(player.playbackRate !== audioRate(slow)) player.playbackRate = audioRate(slow); sndStatus.last = '✓ ' + item.label + (item.voice ? ' (' + item.voice + ')' : '') + ' 재생 중'; };
     player.onerror = () => fail('파일 오류');
     player.onended = () => {
       if(token !== speakToken || done) return;
@@ -737,7 +738,9 @@ function playUrls(list, slow, times, token, onFail){
     };
     try{
       player.src = item.url;
-      player.defaultPlaybackRate = player.playbackRate = slow ? 0.75 : 1;
+      try{ player.preservesPitch = true; player.webkitPreservesPitch = true; }catch(e){}
+      const r = audioRate(slow);
+      player.defaultPlaybackRate = r; player.playbackRate = r;
       const p = player.play();
       if(p) p.catch(e => fail((e && e.name) || '재생 거부'));
     }catch(e){ fail('재생 불가'); return; }
@@ -745,8 +748,10 @@ function playUrls(list, slow, times, token, onFail){
   };
   tryAt(0);
 }
+/* 읽는 속도: 설정값(0.5~1.2)을 음성 파일 재생 속도로도 써요. 🐢는 그보다 더 천천히 */
+function audioRate(slow){ const r = Math.max(0.5, Math.min(1.5, Number(D.rate) || 1)); return slow ? Math.max(0.5, r * 0.7) : r; }
 function sourcesFor(text, dictUrl, voice){
-  const server = CFG.hasTTS ? { url:ttsUrl(text, voice), timeout:7000, label:'서버 음성' } : null;
+  const server = CFG.hasTTS ? { url:ttsUrl(text, voice), timeout:7000, label:'서버 음성', voice:(voice || D.ttsVoice || 'asteria') } : null;
   const dict = dictUrl ? { url:dictUrl, timeout:3500, label:'사전 녹음' } : null;
   if(D.source === 'device') return [];
   return (D.source === 'dict' ? [dict, server] : [server, dict]).filter(Boolean);
@@ -1400,6 +1405,52 @@ function pinPad(title, sub, onDone){
   });
 }
 
+/* JSON 기록 파일: 추가 / 지우고 추가 */
+function importChoice(pack, fname){
+  const cur = S.data.words.length;
+  openSheet(`<h2>📦 기록 파일 가져오기</h2>
+    <p class="sub"><b>${esc(fname || '파일')}</b> · 단어 ${pack.words.length}개${pack.logs.length ? ` · 학습 기록 ${pack.logs.length}건` : ''}<br>지금 단어장: 단어 ${cur}개 · 기록은 <b>${esc(S.data.profile.name || '지금 아이')}</b>에게 들어가요.</p>
+    <div class="stack" style="margin-top:6px;">
+      <button class="btn block lg" id="impAdd">➕ 기존 단어에 추가하기</button>
+      <p class="sub" style="margin:-4px 0 6px;">지금 단어는 그대로 두고, 파일의 단어와 기록을 더해요. 같은 단어는 하나로 합쳐요.</p>
+      <button class="btn block lg sec" id="impReplace" style="color:var(--bad);border-color:#F3C4C4;">🗑 기존 단어 삭제하고 추가하기</button>
+      <p class="sub" style="margin:-4px 0 0;">지금 단어장을 모두 지우고 파일 내용으로 새로 시작해요.</p>
+    </div>`, () => {
+    $('#impAdd').onclick = () => runImport(pack, false);
+    $('#impReplace').onclick = () => confirmReplace(pack);
+  });
+}
+function confirmReplace(pack){
+  const cur = S.data.words.length, kids = S.data.profiles.length;
+  openSheet(`<div style="text-align:center;font-size:2.6rem;">⚠️</div>
+    <h2 style="text-align:center;padding:0;color:var(--bad);">정말 모두 삭제할까요?</h2>
+    <div class="err" style="margin:14px 0;font-size:.95rem;line-height:1.7;">
+      지금 단어장의 <b>단어 ${cur}개</b>와 ${kids > 1 ? `<b>아이 ${kids}명 모두의</b>` : ''} <b>학습 단계·학습 기록</b>이 전부 지워져요.<br>
+      지운 내용은 <b>되돌릴 수 없어요.</b> (아이 목록·설정·단원 시험일은 그대로 남아요)
+    </div>
+    <p class="sub" style="text-align:center;">혹시 모르니 구글 시트에서 <b>파일 → 사본 만들기</b>로 백업해 두면 안전해요.</p>
+    <div class="row nw" style="margin-top:8px;"><button class="btn lg sec grow" id="rpNo">취소</button><button class="btn lg bad grow" id="rpYes">모두 삭제하고 추가</button></div>`, () => {
+    $('#rpNo').onclick = closeSheet;
+    $('#rpYes').onclick = () => runImport(pack, true);
+  });
+}
+async function runImport(pack, replace){
+  $$('#sheet button').forEach(b => b.disabled = true);
+  try{
+    const res = await call('importOld', `${replace ? '기존 단어 지우고 ' : ''}단어 ${pack.words.length}개${pack.logs.length ? ` · 기록 ${pack.logs.length}건` : ''} 옮기는 중… (30초쯤)`, pack, replace);
+    S.data = res.data; renderAll();
+    openSheet(`<div style="text-align:center;font-size:2.6rem;">📦</div><h2 style="text-align:center;padding:0;">옮기기 완료!</h2>
+      <div class="set-box" style="margin:14px 0;">
+        ${res.replaced ? `<div class="set-row"><span class="t">지운 기존 단어</span><b>${res.removed}개</b></div>` : ''}
+        <div class="set-row"><span class="t">새로 담은 단어</span><b>${res.added}개</b></div>
+        ${res.replaced ? '' : `<div class="set-row"><span class="t">이미 있어서 합친 단어</span><b>${res.merged}개</b></div>`}
+        <div class="set-row"><span class="t">옮긴 학습 단계</span><b>${res.progress}개</b></div>
+        <div class="set-row"><span class="t">옮긴 학습 기록</span><b>${res.logs}건</b></div>
+      </div>
+      <p class="sub" style="text-align:center;">같은 파일을 다시 '추가하기'로 올려도 기록이 두 번 들어가지 않아요.</p>
+      <button class="btn block lg" id="impOk">확인</button>`, () => { $('#impOk').onclick = () => { closeSheet(); checkNewBadges(); }; });
+  }catch(err){ toast('옮기지 못했어요: ' + errMsg(err)); closeSheet(); }
+}
 function parseInput(text){
   const out = [], seen = new Set();
   const existing = new Set(S.data.words.map(w => w.word.toLowerCase()));
@@ -1550,28 +1601,16 @@ function openAddSheet(tab){
           <button class="btn block lg sec" id="bkPick">백업 파일 고르기</button>`;
         $('#bkPick').onclick = () => $('#bkIn').click();
         $('#bkIn').onchange = async e => {
-          const f = e.target.files[0]; if(!f) return;
+          const f = e.target.files[0]; e.target.value = '';
+          if(!f) return;
+          let pack;
           try{
             const parsed = JSON.parse(await f.text());
-            if(parsed && parsed.type === 'wordbox-old-records'){
-              const res = await call('importOld', `단어 ${parsed.words.length}개 · 기록 ${parsed.logs.length}건 옮기는 중… (30초쯤)`, parsed);
-              S.data = res.data; renderAll();
-              openSheet(`<div style="text-align:center;font-size:2.6rem;">📦</div><h2 style="text-align:center;padding:0;">옮기기 완료!</h2>
-                <div class="set-box" style="margin:14px 0;">
-                  <div class="set-row"><span class="t">새로 담은 단어</span><b>${res.added}개</b></div>
-                  <div class="set-row"><span class="t">이미 있어서 합친 단어</span><b>${res.merged}개</b></div>
-                  <div class="set-row"><span class="t">옮긴 학습 단계</span><b>${res.progress}개</b></div>
-                  <div class="set-row"><span class="t">옮긴 학습 기록</span><b>${res.logs}건</b></div>
-                </div>
-                <p class="sub" style="text-align:center;">같은 파일을 다시 올려도 기록이 두 번 들어가지 않아요.</p>
-                <button class="btn block lg" id="impOk">확인</button>`, () => { $('#impOk').onclick = () => { closeSheet(); checkNewBadges(); }; });
-              return;
-            }
-            const entries = (parsed.words || []).filter(w => w && w.word).map(w => ({ word:w.word, meaning:w.meaning && w.meaning.charAt(0) !== '(' ? w.meaning : '', phonetic:w.phonetic || '' }));
-            if(!entries.length){ toast('백업에서 단어를 찾지 못했어요.'); return; }
-            const res = await call('addEntries', `${entries.length}개 옮기는 중…`, entries, '이전 단어상자');
-            S.data = res.data; closeSheet(); renderAll(); toast(`${res.added}개를 옮겼어요! (중복 ${res.dup}개 제외)`);
-          }catch(err){ toast('파일을 옮기지 못했어요: ' + errMsg(err)); }
+            if(parsed && parsed.type === 'wordbox-old-records') pack = { words:parsed.words || [], logs:parsed.logs || [] };
+            else pack = { words:(parsed.words || []).filter(w => w && w.word).map(w => ({ word:w.word, meaning:w.meaning && String(w.meaning).charAt(0) !== '(' ? w.meaning : '', phonetic:w.phonetic || '', unit:w.unit || '' })), logs:[] };
+          }catch(err){ toast('파일을 읽지 못했어요. 단어 상자 기록 파일(.json)인지 확인해 주세요.'); return; }
+          if(!pack.words.length){ toast('파일에서 단어를 찾지 못했어요.'); return; }
+          importChoice(pack, f.name);
         };
       }
     });
@@ -1674,7 +1713,7 @@ function openSettings(){
       <div class="set-row" style="display:block;" id="devRow"><div class="t">기기 목소리</div><div class="d" style="margin-bottom:8px;">서버 음성이 안 될 때나 '기기 목소리만'일 때 써요. ★ 표시가 자연스러운 목소리예요.</div>
         <select class="field" id="vSel"></select></div>
       <div class="set-row" style="display:block;"><div class="row nw"><button class="btn sm soft" id="vTest">▶ 들어보기</button><span class="d grow" id="vStat"></span></div></div>
-      ${row('읽는 속도', '기기 목소리에만 적용돼요', `<div class="row nw"><input type="range" id="vRate" min="0.5" max="1.2" step="0.05" value="${d.rate}" style="width:120px;"><span id="vRateT" style="min-width:40px;text-align:right;font-weight:700;">${d.rate.toFixed(2)}</span></div>`)}
+      ${row('읽는 속도', '서버 음성·사전 녹음·기기 목소리 모두에 적용돼요', `<div class="row nw"><input type="range" id="vRate" min="0.5" max="1.2" step="0.05" value="${d.rate}" style="width:120px;"><span id="vRateT" style="min-width:40px;text-align:right;font-weight:700;">${d.rate.toFixed(2)}</span></div>`)}
       ${row('단어 자동으로 읽어주기', '', tg('autoPlay', d.autoPlay, 'd'))}
       ${row('읽는 횟수', '', sel('vRep', [[1, '1번'], [2, '2번']], d.repeat))}
       ${row('효과음', '정답·오답 소리', tg('sfx', d.sfx, 'd'))}
@@ -1756,6 +1795,10 @@ function openSettings(){
       if(sc === 'd') d[k] = on; else if(sc === 's') s[k] = on; else if(k === 'pinOff') pinOff = on;
     });
     $('#vRate').oninput = e => { $('#vRateT').textContent = Number(e.target.value).toFixed(2); };
+    /* 목소리·속도를 바꾸면 바로 들려주기 */
+    $('#vSrv').onchange = () => $('#vTest').click();
+    $('#vSel').onchange = () => { if($('#vSrc').value === 'device') $('#vTest').click(); };
+    $('#vRate').onchange = () => $('#vTest').click();
     const readDevice = () => {
       d.source = $('#vSrc').value; d.ttsVoice = $('#vSrv').value; d.voiceURI = $('#vSel').value;
       d.rate = Number($('#vRate').value); d.repeat = Number($('#vRep').value); d.font = $('#dFont').value;
@@ -2118,7 +2161,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
   if(ok && S.data.profiles.length > 1) openProfiles(true);
 })();
 
-window.__app = { S: S };
+window.__app = { S: S, player: player };
 })();
 </script>
 </body>

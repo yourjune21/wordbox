@@ -441,7 +441,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '6.1', APP_DATE = '2026-12-04';
+const APP_VERSION = '6.2', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -504,6 +504,7 @@ function run(fn, ...a){
     case 'saveUnit': return api('units', { unit:a[0], examDate:a[1], auth });
     case 'profiles': return api('profiles', Object.assign({ auth }, a[0]));
     case 'ocrImage': return api('ocr', { image:a[0], mime:a[1] }).then(r => r.items);
+    case 'importOld': return api('import', { profile:pid, auth, words:a[0].words, logs:a[0].logs });
     default: return Promise.reject(new Error('unknown ' + fn));
   }
 }
@@ -1482,7 +1483,7 @@ function openAddSheet(tab){
           }catch(err){ toast(errMsg(err) === 'NO_KEY' ? 'API 키가 없어요.' : '사진 인식 실패: ' + errMsg(err).slice(0, 80)); }
         };
       } else {
-        body.innerHTML = `<p class="sub" style="margin-top:12px;">이전 단어 상자 앱에서 내보낸 백업 파일(.json)을 고르면 단어를 옮겨와요.</p>
+        body.innerHTML = `<p class="sub" style="margin-top:12px;">이전 단어 상자 앱의 <b>기록 파일(.json)</b>을 고르면 단어·학습 단계·학습 기록을 지금 아이(<b>${esc(S.data.profile.name || '아이')}</b>)에게 옮겨와요. 이미 있는 단어는 겹치지 않게 합쳐요.</p>
           <input type="file" id="bkIn" accept=".json,application/json" class="hidden">
           <button class="btn block lg sec" id="bkPick">백업 파일 고르기</button>`;
         $('#bkPick').onclick = () => $('#bkIn').click();
@@ -1490,11 +1491,25 @@ function openAddSheet(tab){
           const f = e.target.files[0]; if(!f) return;
           try{
             const parsed = JSON.parse(await f.text());
+            if(parsed && parsed.type === 'wordbox-old-records'){
+              const res = await call('importOld', `단어 ${parsed.words.length}개 · 기록 ${parsed.logs.length}건 옮기는 중… (30초쯤)`, parsed);
+              S.data = res.data; renderAll();
+              openSheet(`<div style="text-align:center;font-size:2.6rem;">📦</div><h2 style="text-align:center;padding:0;">옮기기 완료!</h2>
+                <div class="set-box" style="margin:14px 0;">
+                  <div class="set-row"><span class="t">새로 담은 단어</span><b>${res.added}개</b></div>
+                  <div class="set-row"><span class="t">이미 있어서 합친 단어</span><b>${res.merged}개</b></div>
+                  <div class="set-row"><span class="t">옮긴 학습 단계</span><b>${res.progress}개</b></div>
+                  <div class="set-row"><span class="t">옮긴 학습 기록</span><b>${res.logs}건</b></div>
+                </div>
+                <p class="sub" style="text-align:center;">같은 파일을 다시 올려도 기록이 두 번 들어가지 않아요.</p>
+                <button class="btn block lg" id="impOk">확인</button>`, () => { $('#impOk').onclick = () => { closeSheet(); checkNewBadges(); }; });
+              return;
+            }
             const entries = (parsed.words || []).filter(w => w && w.word).map(w => ({ word:w.word, meaning:w.meaning && w.meaning.charAt(0) !== '(' ? w.meaning : '', phonetic:w.phonetic || '' }));
             if(!entries.length){ toast('백업에서 단어를 찾지 못했어요.'); return; }
             const res = await call('addEntries', `${entries.length}개 옮기는 중…`, entries, '이전 단어상자');
             S.data = res.data; closeSheet(); renderAll(); toast(`${res.added}개를 옮겼어요! (중복 ${res.dup}개 제외)`);
-          }catch(err){ toast('백업 파일을 읽지 못했어요.'); }
+          }catch(err){ toast('파일을 옮기지 못했어요: ' + errMsg(err)); }
         };
       }
     });

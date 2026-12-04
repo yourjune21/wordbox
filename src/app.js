@@ -4,7 +4,7 @@
 import { AppError, Sheets, A1, parseSheetId, serviceAccount } from './google.js';
 import { BridgeSheets, isBridgeUrl } from './bridge.js';
 
-export const VERSION = '6.1';
+export const VERSION = '6.2';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일'] },
@@ -88,6 +88,7 @@ export async function handle(context) {
       case 'units': return json(await saveUnit(sh, body));
       case 'verify-pin': return json({ ok: await verifyPin(sh, body.pin) });
       case 'ocr': return json(await ocr(env, body));
+      case 'import': return json(await importOld(env, sh, body));
       default: throw new AppError('NOT_FOUND', '없는 기능이에요: ' + path, 404);
     }
   } catch (e) {
@@ -493,6 +494,62 @@ async function saveUnit(sh, body) {
   if (i >= 0) await sh.updateMany([{ range: A1(TABS.units.name, 'B' + (i + 2)), values: [[exam]] }]);
   else await sh.append(TABS.units.name, [[unit, exam, '']]);
   return { ok: true, unit, examDate: exam };
+}
+
+/* ---------------- 이전 앱(앱스크립트 v1~v5) 기록 가져오기 ---------------- */
+
+async function importOld(env, sh, body) {
+  await requirePin(sh, body.auth);
+  const pid = String(body.profile || '');
+  const items = Array.isArray(body.words) ? body.words.slice(0, 3000) : [];
+  const oldLogs = Array.isArray(body.logs) ? body.logs.slice(0, 20000) : [];
+  if (!pid) throw new AppError('NO_PROFILE', '아이 정보가 없어요.');
+  const [wRows, lRows, gRows] = await sh.batchGet([A1(TABS.words.name, 'A2:H'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'A2:D')]);
+  const byWord = {}, ids = new Set();
+  wRows.forEach(r => { r = pad(r, 8); if (r[W.word].trim()) { byWord[r[W.word].trim().toLowerCase()] = r[W.id]; ids.add(r[W.id]); } });
+  const learned = new Set();
+  lRows.forEach(r => { r = pad(r, 8); if (r[L.pid] === pid && (Number(r[L.ok]) || Number(r[L.ng]) || Number(r[L.box]))) learned.add(r[L.id]); });
+  const seenLog = new Set(gRows.map(r => { r = pad(r, 4); return r[0] + '|' + r[2] + '|' + r[3]; }));
+  const idMap = {}, newWords = [], newLearn = [], t = today(env);
+  let added = 0, merged = 0, progress = 0;
+  items.forEach(x => {
+    const word = String(x.word || '').replace(/\s+/g, ' ').trim();
+    if (!word || !/^[A-Za-z]/.test(word)) return;
+    const key = word.toLowerCase();
+    let id = byWord[key];
+    if (id) merged++;
+    else {
+      id = String(x.id || '').trim();
+      if (!id || ids.has(id)) id = newId();
+      ids.add(id); byWord[key] = id; added++;
+      newWords.push([id, word, String(x.meaning || '').trim() || '(뜻을 입력해 주세요)', String(x.unit || '').trim(), String(x.example || '').trim(),
+        String(x.phonetic || '').trim(), String(x.audio || '').trim(), dateStr(x.addedAt) || t]);
+    }
+    if (x.id) idMap[String(x.id)] = id;
+    const box = Math.max(0, Math.min(5, Math.round(Number(x.box) || 0)));
+    const ok = Math.round(Number(x.correct) || 0), ng = Math.round(Number(x.wrong) || 0);
+    if (!learned.has(id) && (box || ok || ng)) {
+      learned.add(id); progress++;
+      newLearn.push([pid, id, box, ok, ng, dateStr(x.due), dateStr(x.firstStudied), dateStr(x.lastStudied)]);
+    }
+  });
+  const logs = [];
+  oldLogs.forEach(r => {
+    if (!Array.isArray(r)) return;
+    const [at, day, oid, word, mode, result, kind] = r.map(v => v == null ? '' : String(v));
+    const id = idMap[oid] || byWord[String(word).trim().toLowerCase()];
+    if (!id || !dateStr(day)) return;
+    const k = at + '|' + pid + '|' + id;
+    if (seenLog.has(k)) return;
+    seenLog.add(k);
+    logs.push([at, dateStr(day), pid, id, word, mode, result, kind]);
+  });
+  await sh.many([
+    { op: 'append', args: { tab: TABS.words.name, rows: newWords } },
+    { op: 'append', args: { tab: TABS.learn.name, rows: newLearn } },
+    { op: 'append', args: { tab: TABS.log.name, rows: logs } }
+  ]);
+  return { ok: true, added, merged, progress, logs: logs.length, data: await getData(env, sh, pid) };
 }
 
 /* ---------------- 뜻·발음 자동 찾기 ---------------- */

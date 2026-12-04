@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '7.3';
+export const VERSION = '7.4';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -826,30 +826,54 @@ async function fetchJson(url, opt, ms) {
   return r.json();
 }
 
-// 구글이 모델을 종종 바꾸고 종료해서, 이름 하나에 묶지 않고 차례로 시도해요 (404 = 없는 모델)
-const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-let goodModel = '';
+// 구글이 모델을 종종 바꾸고 종료해서, 키로 '쓸 수 있는 모델 목록'을 직접 받아 그중에서 골라요
+const GEMINI_GUESS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+const modelCache = new Map(); // 키별로 고른 모델 목록 (서버 인스턴스 안에서만)
+const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
+async function listGeminiModels(key) {
+  if (modelCache.has(key)) return modelCache.get(key);
+  let names = [];
+  try {
+    const r = await fetch(GAPI + 'models?pageSize=200&key=' + encodeURIComponent(key), { signal: AbortSignal.timeout(10000) });
+    if (r.ok) {
+      const j = await r.json();
+      const ver = n => { const m = n.match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+      names = (j.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(n => /flash/.test(n) && !/image|tts|audio|live|embed|vision|thinking|exp|computer/.test(n))
+        // 정식 > preview, lite 아닌 것 > lite, 높은 버전 먼저
+        .sort((x, y) => (/preview/.test(x) - /preview/.test(y)) || (/lite/.test(x) - /lite/.test(y)) || (ver(y) - ver(x)))
+        .slice(0, 4);
+    }
+  } catch (e) { }
+  const list = [...new Set([...names, ...GEMINI_GUESS])];
+  if (names.length) modelCache.set(key, list);
+  return list;
+}
 async function gemini(env, parts, ms) {
   if (env.__count) env.__count({ ai: 1 });
-  const list = [...new Set([env.GEMINI_MODEL, goodModel, ...GEMINI_MODELS].filter(Boolean))];
+  const key = env.GEMINI_API_KEY;
+  const list = [...new Set([env.GEMINI_MODEL, ...(await listGeminiModels(key))].filter(Boolean))];
   const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
   let last = '';
   for (const model of list) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(env.GEMINI_API_KEY);
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(ms || 25000) });
-    if (r.status === 404 || r.status === 400 && /not found|not supported/i.test(await r.clone().text())) { last = model + ' 없음'; continue; }
+    const r = await fetch(GAPI + 'models/' + model + ':generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(ms || 25000) });
     if (!r.ok) {
-      const t = (await r.text()).slice(0, 160);
-      if (r.status === 429) throw new Error('제미나이 하루 사용량을 넘었어요. 내일 다시 해 주세요.');
-      if (r.status === 400 || r.status === 403) throw new Error('제미나이 키를 확인해 주세요 (' + r.status + ')');
-      throw new Error('HTTP ' + r.status + ' ' + t);
+      const t = (await r.text()).replace(/\s+/g, ' ');
+      const msg = ((t.match(/"message"\s*:\s*"([^"]+)"/) || [])[1] || t).slice(0, 140);
+      if (r.status === 404 || (r.status === 400 && /not found|not supported|unsupported/i.test(t))) { last = model + ': ' + msg; continue; }
+      if (r.status === 429) throw new Error('제미나이 사용량 한도를 넘었어요. 잠시 뒤나 내일 다시 해 주세요. (' + msg + ')');
+      if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('제미나이 키 문제예요 (' + r.status + '): ' + msg);
+      throw new Error('HTTP ' + r.status + ' ' + msg);
     }
-    goodModel = model;
+    // 되는 모델을 맨 앞으로
+    modelCache.set(key, [model, ...list.filter(m => m !== model && m !== env.GEMINI_MODEL)]);
     const j = await r.json();
     const text = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '[]';
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   }
-  throw new Error('쓸 수 있는 제미나이 모델을 찾지 못했어요 (' + last + ')');
+  throw new Error('쓸 수 있는 제미나이 모델을 찾지 못했어요 — ' + last);
 }
 
 async function lookup(env, items) {

@@ -84,8 +84,8 @@ async function fakeGoogle(url, opt) {
     const key = u.searchParams.get('key');
     geminiKeys.push(key);
     if (key === 'AIzaBAD_KEY_xxxxxxxxxxxxxxxxxxxxxxxx') return J({ error: { message: 'API key not valid' } }, 400);
-    if (u.pathname.endsWith('/models')) return J({ models: [{ name: 'models/gemini-2.5-flash' }] });
-    if (/gemini-flash-latest|gemini-2\.5-flash:/.test(u.pathname)) { geminiModels.push('404:' + u.pathname.split('/').pop()); return J({ error: { message: 'models/x is not found' } }, 404); }
+    if (u.pathname.endsWith('/models')) return J({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-9.9-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-9.9-flash-lite', supportedGenerationMethods: ['generateContent'] }, { name: 'models/text-embedding-9', supportedGenerationMethods: ['embedContent'] }] });
+    if (process.env.ONLY_MODEL ? !u.pathname.includes(process.env.ONLY_MODEL + ':') : /gemini-flash-latest|gemini-2\.5-flash:/.test(u.pathname)) { geminiModels.push('404:' + u.pathname.split('/').pop()); return J({ error: { message: 'models/x is not found' } }, 404); }
     geminiModels.push(u.pathname.split('/').pop());
     const txt = JSON.stringify(body);
     if (txt.includes('inline_data')) return J({ candidates: [{ content: { parts: [{ text: '[{"word":"tiger","meaning":"호랑이"},{"word":"lion","meaning":"사자"}]' }] } }] });

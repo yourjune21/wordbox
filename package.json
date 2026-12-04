@@ -4,7 +4,8 @@
   "private": true,
   "description": "단어 상자 — 초등 영어 단어 시험 대비 웹앱 (Cloudflare Pages + Google Sheets)",
   "scripts": {
-    "dev": "wrangler pages dev public --kv KV"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4"

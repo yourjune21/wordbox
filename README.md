@@ -1,6 +1,6 @@
 # 📇 단어 상자
 
-초등학생 영어 **단어 시험 대비** 웹앱이에요. 단어와 학습 기록은 **내 구글 시트**에 저장되고, 앱은 **Cloudflare Pages**에서 돌아가요.
+초등학생 영어 **단어 시험 대비** 웹앱이에요. 단어와 학습 기록은 **내 구글 시트**에 저장되고, 앱은 **Cloudflare Workers**에서 돌아가요.
 
 - 오늘의 학습: 간격 반복(1→2→4→7→14일)과 단계별 문제(뜻 고르기 → 듣기 → 철자 타일 → 받아쓰기)
 - 시험 대비: 단원별 시험일 설정, D-day, 시험이 다가온 단원 단어 집중 출제, A4 시험지·답지 인쇄
@@ -15,13 +15,15 @@
 ## 폴더 구성
 
 ```
-public/                 화면 (Cloudflare Pages가 그대로 올려요)
+wrangler.jsonc          Cloudflare Workers 설정 (이름·KV·AI 연결)
+public/                 화면 파일 (정적 파일로 올라가요)
   index.html            앱 화면 전체
   bridge.gs             구글 시트에 붙여넣는 '연결 코드' (앱에서 복사 버튼으로 받을 수 있어요)
   manifest.webmanifest  홈 화면 설치 정보
   sw.js                 오프라인·음성 저장(서비스 워커)
   icons/                앱 아이콘
-functions/api/[[path]].js   /api/* 요청을 받는 곳 (Pages Functions)
+src/worker.js           Workers 진입점: /api/* 는 서버로, 나머지는 화면 파일로
+functions/api/[[path]].js   (Pages로 올릴 때만 쓰는 진입점)
 src/
   app.js                서버 기능 (단어·학습 기록, 뜻 찾기, 음성, 사진 인식)
   bridge.js             시트 연결 코드와 통신
@@ -32,7 +34,7 @@ test/                   로컬 테스트용 (배포에는 안 쓰여요)
 ## 작동 방식
 
 ```
-[태블릿·PC 브라우저] ⇄ [Cloudflare Pages: 화면 + /api] ⇄ [구글 시트 안의 연결 코드(앱스크립트 웹 앱)] ⇄ [구글 시트]
+[태블릿·PC 브라우저] ⇄ [Cloudflare Workers: 화면 + /api] ⇄ [구글 시트 안의 연결 코드(앱스크립트 웹 앱)] ⇄ [구글 시트]
                                    ⇅
                     Workers AI(발음) · Gemini(뜻·사진) · KV(설정·음성 저장)
 ```
@@ -48,27 +50,26 @@ test/                   로컬 테스트용 (배포에는 안 쓰여요)
 1. 깃허브에서 새 저장소를 만들어요 (비공개 추천).
 2. 이 폴더의 파일을 모두 올려요.
 
-### 2단계. Cloudflare Pages에 연결하기
+### 2단계. Cloudflare Workers에 연결하기
 
-1. [Cloudflare 대시보드](https://dash.cloudflare.com/) → **Workers 및 Pages → 만들기 → Pages → Git에 연결** → 저장소 선택
-2. 빌드 설정
-   - 프레임워크 프리셋: **없음**
-   - 빌드 명령: **(비워 두기)**
-   - 빌드 출력 디렉터리: **`public`**
-3. **저장 및 배포**
+1. [Cloudflare 대시보드](https://dash.cloudflare.com/) → **Workers 및 Pages → 만들기 → Workers → Git 저장소 가져오기** → `wordbox` 저장소 선택
+2. 프로젝트 이름: **`wordbox`** (`wrangler.jsonc`의 `name`과 같아야 해요)
+3. 빌드 명령은 비워 두고, 배포 명령은 기본값(`npx wrangler deploy`) 그대로 → **배포**
 
-### 3단계. Cloudflare 설정 추가하기
+이후로는 깃허브 `main`에 코드가 올라갈 때마다 자동으로 다시 배포돼요.
 
-Pages 프로젝트 → **설정**에서 아래를 추가해요. (모두 없어도 앱은 동작하지만, 넣는 걸 추천해요)
+### 3단계. 연결(바인딩)과 비밀값
 
-**바인딩** (Bindings)
+**KV와 Workers AI 연결은 `wrangler.jsonc`에 이미 적혀 있어서 대시보드에서 따로 추가하지 않아도 돼요.**
 
-| 종류 | 이름 | 설명 |
-|---|---|---|
-| **KV 네임스페이스** | `KV` | 시트 연결 정보와 만들어 둔 발음 음성을 저장해요. 먼저 **Workers 및 Pages → KV**에서 네임스페이스(예: `wordbox`)를 만든 뒤 연결해요. **없으면 기기마다 연결 주소를 한 번씩 넣어야 해요** |
-| **Workers AI** | `AI` | 서버 음성(발음)을 만들어요. 없으면 사전 녹음·기기 목소리로만 읽어요 |
+```jsonc
+"kv_namespaces": [{ "binding": "KV", "id": "3e7d1ad512b343cea3f44a490eb70359" }],
+"ai": { "binding": "AI" }
+```
 
-**변수 및 비밀** (Variables and Secrets)
+> 다른 Cloudflare 계정이나 새 KV를 쓰려면: **저장소 및 데이터베이스 → Workers KV**에서 네임스페이스를 만들고, 그 ID로 위의 `id`를 바꿔요.
+
+비밀값만 Worker 프로젝트 → **설정 → 변수 및 비밀**에서 **비밀(Secret)** 유형으로 추가해요. (`keep_vars` 설정 덕분에 배포해도 지워지지 않아요)
 
 | 이름 | 값 | |
 |---|---|---|
@@ -78,11 +79,9 @@ Pages 프로젝트 → **설정**에서 아래를 추가해요. (모두 없어�
 | `TTS_VOICE` | 서버 음성 기본 목소리 (기본 `asteria`) | 선택 |
 | `TZ` | 기본 `Asia/Seoul` | 선택 |
 
-추가가 끝나면 **배포 → 최신 배포의 ⋯ → 다시 배포**를 눌러야 적용돼요.
-
 ### 4단계. 앱에서 구글 시트 연결하기
 
-사이트(`https://프로젝트이름.pages.dev`)를 열면 연결 화면이 나와요. 화면에 나오는 순서대로 하면 돼요.
+사이트(`https://wordbox.<계정이름>.workers.dev`)를 열면 연결 화면이 나와요. 화면에 나오는 순서대로 하면 돼요.
 
 1. 단어를 저장할 구글 시트를 열어요. 새로 만들어도 돼요 → [sheets.new](https://sheets.new)
 2. 시트 메뉴 **확장 프로그램 → Apps Script** → 원래 있던 내용을 지우고, 앱의 **📋 연결 코드 복사** 버튼으로 복사한 코드를 붙여넣고 **저장(💾)**
@@ -125,7 +124,7 @@ Pages 프로젝트 → **설정**에서 아래를 추가해요. (모두 없어�
 ```bash
 npm install
 cp .dev.vars.example .dev.vars   # 필요하면 값 채우기
-npm run dev                       # http://localhost:8788
+npm run dev                       # http://localhost:8787
 ```
 
 서버 음성(Workers AI)은 배포된 사이트에서만 동작해요.

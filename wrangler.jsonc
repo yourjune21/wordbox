@@ -1,0 +1,19 @@
+{
+  // Cloudflare Workers 설정 (깃허브에 올리면 자동으로 배포돼요)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wordbox",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "KV", "id": "3e7d1ad512b343cea3f44a490eb70359" }
+  ],
+  "ai": { "binding": "AI" },
+  // 대시보드에서 넣은 변수를 배포 때 지우지 않기 (APP_PASSWORD, GEMINI_API_KEY 등)
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

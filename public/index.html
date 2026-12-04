@@ -507,7 +507,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '7.1', APP_DATE = '2026-12-04';
+const APP_VERSION = '7.2', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -2308,7 +2308,7 @@ function gateWelcome(msg){
     <button class="btn block lg soft" id="gwInv" style="margin-top:12px;">✉️ 초대 코드로 새 가정 만들기</button>
     <p class="small muted" style="margin:6px 2px 0;">관리자에게 받은 6자리 초대 코드가 있으면 우리 가정을 새로 만들어요.</p>`}
     <div class="row nw" style="margin-top:18px;justify-content:space-between;"><span class="small">${GUIDE}</span>
-      ${CFG.needAdminKey && !CFG.bootstrap ? '<a href="#" class="small muted" id="gwAdmin">관리자 로그인</a>' : ''}</div></div>`, () => {
+      ${!CFG.bootstrap ? '<button type="button" class="btn sm sec" id="gwAdmin">🛡 관리자 로그인</button>' : ''}</div></div>`, () => {
     const on = (id, f) => { const el = $(id); if(el) el.onclick = e => { e.preventDefault(); f(); }; };
     on('#gwJoin', () => gateJoin());
     on('#gwInv', () => gateInvite());
@@ -2363,6 +2363,26 @@ function gateInvite(msg, code){
 }
 
 function gateAdminKey(msg, boot){
+  if(!CFG.needAdminKey && !boot){
+    showGate(`<div class="card"><div style="font-size:2.4rem;">🛡</div><h2>관리자 비밀번호가 아직 없어요</h2>
+      <p class="sub">관리자 로그인을 하려면 Cloudflare에 관리자 비밀번호를 먼저 정해야 해요. (PC에서 하는 게 편해요)</p>
+      <ol class="steps">
+        <li><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener"><b>Cloudflare 대시보드</b></a> → <b>Workers 및 Pages</b> → <b>wordbox</b></li>
+        <li><b>설정 → 변수 및 비밀 → 추가</b></li>
+        <li>유형 <b>비밀(Secret)</b>, 이름 <b>APP_PASSWORD</b>, 값에 관리자 비밀번호 입력 → <b>배포</b></li>
+        <li>1분쯤 뒤 아래 <b>다시 확인</b>을 누르고 그 비밀번호로 로그인해요.</li>
+      </ol>
+      <div class="row nw" style="margin-top:14px;"><button class="btn lg sec" id="gkNo">뒤로</button><button class="btn lg grow" id="gkRe">다시 확인</button></div></div>`, () => {
+      $('#gkNo').onclick = () => gateWelcome();
+      $('#gkRe').onclick = async () => {
+        busy(true, '확인하는 중…');
+        try{ CFG = await api('config'); }catch(e){}
+        busy(false);
+        if(CFG.needAdminKey) gateAdminKey(); else toast('아직 APP_PASSWORD가 보이지 않아요. 배포가 끝났는지 확인해 주세요.');
+      };
+    });
+    return;
+  }
   showGate(`<div class="card"><div style="font-size:2.4rem;">🛡</div><h2>관리자 로그인</h2>
     <p class="sub">Cloudflare에 넣어 둔 <b>APP_PASSWORD</b>(관리자 비밀번호)를 입력해 주세요. 이 기기에 저장돼요.</p>
     <input class="field" id="gkIn" type="password" placeholder="관리자 비밀번호">

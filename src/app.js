@@ -4,18 +4,18 @@
 import { AppError, Sheets, A1, parseSheetId, serviceAccount } from './google.js';
 import { BridgeSheets, isBridgeUrl } from './bridge.js';
 
-export const VERSION = '6.5';
+export const VERSION = '6.6';
 
 const TABS = {
-  words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일'] },
+  words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
   learn: { name: '학습', headers: ['아이', 'id', '상자', '정답', '오답', '다음복습일', '첫학습일', '최근학습일'] },
   log:   { name: '기록', headers: ['일시', '날짜', '아이', 'id', '영단어', '유형', '결과', '구분'] },
   units: { name: '단원', headers: ['단원', '시험일', '메모'] },
   conf:  { name: '설정', headers: ['항목', '값'] }
 };
-const W = { id: 0, word: 1, meaning: 2, unit: 3, example: 4, phonetic: 5, audio: 6, added: 7 };
+const W = { id: 0, word: 1, meaning: 2, unit: 3, example: 4, phonetic: 5, audio: 6, added: 7, exampleKo: 8 };
 const L = { pid: 0, id: 1, box: 2, ok: 3, ng: 4, due: 5, first: 6, last: 7 };
-const COLS = 'ABCDEFGH';
+const COLS = 'ABCDEFGHI';
 
 export const DEFAULT_SETTINGS = {
   newPerDay: 5, maxReview: 20, intervals: [1, 2, 4, 7, 14], masterInterval: 30,
@@ -89,6 +89,7 @@ export async function handle(context) {
       case 'verify-pin': return json({ ok: await verifyPin(sh, body.pin) });
       case 'ocr': return json(await ocr(env, body));
       case 'import': return json(await importOld(env, sh, body));
+      case 'examples': return json(await fillExamples(env, sh));
       default: throw new AppError('NOT_FOUND', '없는 기능이에요: ' + path, 404);
     }
   } catch (e) {
@@ -183,9 +184,10 @@ async function ensureTabs(sh) {
   }
   // 헤더가 비어 있는 탭에 헤더 쓰기
   const tabs = Object.values(TABS);
-  const firstRows = await sh.batchGet(tabs.map(t => A1(t.name, 'A1:H1')));
+  const firstRows = await sh.batchGet(tabs.map(t => A1(t.name, 'A1:I1')));
   await sh.updateMany(tabs.filter((t, i) => !(firstRows[i][0] || []).join('').trim())
-    .map(t => ({ range: A1(t.name, 'A1'), values: [t.headers] })));
+    .map(t => ({ range: A1(t.name, 'A1'), values: [t.headers] }))
+    .concat(((firstRows[0] || [])[0] || []).join('').trim() && !(firstRows[0][0] || [])[8] ? [{ range: A1(TABS.words.name, 'I1'), values: [['예문뜻']] }] : []));
   // 새 시트에 기본으로 있던 빈 탭(시트1/Sheet1) 정리
   if (missing.length) {
     const blank = sheets.filter(s => /^(시트|Sheet)\s?1$/i.test(s.title));
@@ -242,7 +244,7 @@ async function requirePin(sh, pin) {
 
 async function getData(env, sh, pid) {
   const [wRows, lRows, logRows, uRows, cRows] = await sh.batchGet([
-    A1(TABS.words.name, 'A2:H'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'B2:H'),
+    A1(TABS.words.name, 'A2:I'), A1(TABS.learn.name, 'A2:H'), A1(TABS.log.name, 'B2:H'),
     A1(TABS.units.name, 'A2:C'), A1(TABS.conf.name, 'A2:B')
   ]);
   const conf = parseConf(cRows);
@@ -254,7 +256,7 @@ async function getData(env, sh, pid) {
   const t = today(env);
 
   // 시트에 직접 적은 단어: id·등록일 채우고, 뜻이 없으면 자동으로 찾기
-  const words = wRows.map(r => pad(r, 8));
+  const words = wRows.map(r => pad(r, 9));
   const updates = [], fill = [];
   words.forEach((r, i) => {
     if (!r[W.word].trim()) return;
@@ -264,10 +266,11 @@ async function getData(env, sh, pid) {
     if (!r[W.meaning].trim() && fill.length < 20) fill.push(i);
   });
   if (fill.length) {
-    const res = await lookup(env, fill.map(i => ({ word: words[i][W.word].trim(), needMeaning: true, needDict: !words[i][W.phonetic] && !words[i][W.audio] })));
+    const res = await lookup(env, fill.map(i => ({ word: words[i][W.word].trim(), needMeaning: true, needExample: !words[i][W.example], needDict: !words[i][W.phonetic] && !words[i][W.audio] })));
     fill.forEach((i, k) => {
       applyLookup(words[i], res[k]);
       updates.push({ range: A1(TABS.words.name, 'C' + (i + 2) + ':G' + (i + 2)), values: [words[i].slice(2, 7)] });
+      if (words[i][W.exampleKo]) updates.push({ range: A1(TABS.words.name, 'I' + (i + 2)), values: [[words[i][W.exampleKo]]] });
     });
   }
   await sh.updateMany(updates);
@@ -277,7 +280,7 @@ async function getData(env, sh, pid) {
   const list = words.filter(r => r[W.word].trim()).map(r => {
     const l = learn[r[W.id]] || pad([], 8);
     return {
-      id: r[W.id], word: r[W.word].trim(), meaning: r[W.meaning].trim(), unit: r[W.unit].trim(), example: r[W.example].trim(),
+      id: r[W.id], word: r[W.word].trim(), meaning: r[W.meaning].trim(), unit: r[W.unit].trim(), example: r[W.example].trim(), exampleKo: r[W.exampleKo].trim(),
       phonetic: r[W.phonetic].trim(), audio: r[W.audio].trim(), addedAt: dateStr(r[W.added]),
       box: Math.max(0, Math.min(5, Number(l[L.box]) || 0)), correct: Number(l[L.ok]) || 0, wrong: Number(l[L.ng]) || 0,
       due: dateStr(l[L.due]), firstStudied: dateStr(l[L.first]), lastStudied: dateStr(l[L.last])
@@ -333,13 +336,16 @@ async function addWords(env, sh, body) {
   });
   if (fresh.length) {
     const t = today(env), unit = String(body.unit || '').trim();
-    const res = await lookup(env, fresh.map(f => ({ word: f.word, needMeaning: !f.meaning, needDict: true })));
+    const res = await lookup(env, fresh.map(f => ({ word: f.word, meaning: f.meaning, needMeaning: !f.meaning, needExample: true, needDict: true })));
     const out = fresh.map((f, i) => {
-      const r = [newId(), f.word, f.meaning, unit, '', f.phonetic, '', t];
+      const r = [newId(), f.word, f.meaning, unit, '', f.phonetic, '', t, ''];
       applyLookup(r, res[i]);
       return r;
     });
-    await sh.append(TABS.words.name, out);
+    await sh.many([
+      { op: 'updateMany', args: { data: [{ range: A1(TABS.words.name, 'I1'), values: [['예문뜻']] }] } },
+      { op: 'append', args: { tab: TABS.words.name, rows: out } }
+    ]);
   }
   return { added: fresh.length, dup, data: await getData(env, sh, String(body.profile || '')) };
 }
@@ -354,7 +360,7 @@ async function updateWord(sh, body) {
   await requirePin(sh, body.auth);
   const row = await findRow(sh, TABS.words.name, r => r[0] === body.id);
   if (!row) throw new AppError('NOT_FOUND', '단어를 찾지 못했어요. 새로고침 해주세요.', 404);
-  const col = { word: 'B', meaning: 'C', unit: 'D', example: 'E' };
+  const col = { word: 'B', meaning: 'C', unit: 'D', example: 'E', exampleKo: 'I' };
   const f = body.fields || {};
   await sh.updateMany(Object.keys(col).filter(k => f[k] != null)
     .map(k => ({ range: A1(TABS.words.name, col[k] + row), values: [[String(f[k]).trim()]] })));
@@ -535,7 +541,7 @@ async function importOld(env, sh, body) {
       if (!id || ids.has(id)) id = newId();
       ids.add(id); byWord[key] = id; added++;
       newWords.push([id, word, String(x.meaning || '').trim() || '(뜻을 입력해 주세요)', String(x.unit || '').trim(), String(x.example || '').trim(),
-        String(x.phonetic || '').trim(), String(x.audio || '').trim(), dateStr(x.addedAt) || t]);
+        String(x.phonetic || '').trim(), String(x.audio || '').trim(), dateStr(x.addedAt) || t, String(x.exampleKo || '').trim()]);
     }
     if (x.id) idMap[String(x.id)] = id;
     const box = Math.max(0, Math.min(5, Math.round(Number(x.box) || 0)));
@@ -564,6 +570,31 @@ async function importOld(env, sh, body) {
   return { ok: true, replaced: !!body.replace, removed, added, merged, progress, logs: logs.length, data: await getData(env, sh, pid) };
 }
 
+/* ---------------- 예문이 없는 단어에 예문 채우기 (앱이 뒤에서 조금씩 불러요) ---------------- */
+
+async function fillExamples(env, sh) {
+  if (!env.GEMINI_API_KEY) return { filled: 0, remaining: 0, updates: {} };
+  const [rows] = await sh.batchGet([A1(TABS.words.name, 'A2:I')]);
+  const words = rows.map(r => pad(r, 9));
+  const need = [];
+  words.forEach((r, i) => { if (r[W.word].trim() && r[W.id] && !r[W.example].trim()) need.push(i); });
+  const batch = need.slice(0, 30);
+  if (!batch.length) return { filled: 0, remaining: 0, updates: {} };
+  const res = await lookup(env, batch.map(i => ({ word: words[i][W.word].trim(), meaning: /^\(/.test(words[i][W.meaning]) ? '' : words[i][W.meaning].trim(), needMeaning: false, needExample: true, needDict: false })));
+  const data = [{ range: A1(TABS.words.name, 'I1'), values: [['예문뜻']] }], updates = {};
+  let filled = 0;
+  batch.forEach((i, k) => {
+    const ex = res[k].example;
+    if (!ex) return;
+    filled++;
+    data.push({ range: A1(TABS.words.name, 'E' + (i + 2)), values: [[ex]] });
+    data.push({ range: A1(TABS.words.name, 'I' + (i + 2)), values: [[res[k].exampleKo || '']] });
+    updates[words[i][W.id]] = { example: ex, exampleKo: res[k].exampleKo || '' };
+  });
+  if (filled) await sh.updateMany(data);
+  return { filled, remaining: need.length - filled, updates, stuck: filled === 0 };
+}
+
 /* ---------------- 뜻·발음 자동 찾기 ---------------- */
 
 async function fetchJson(url, opt, ms) {
@@ -585,25 +616,31 @@ async function gemini(env, parts, ms) {
 
 async function lookup(env, items) {
   const out = items.map(() => ({}));
-  // 1) Gemini: 초등학생 눈높이의 짧은 뜻 + 쉬운 예문
-  const needM = items.map((it, i) => it.needMeaning ? i : -1).filter(i => i >= 0);
-  if (needM.length && env.GEMINI_API_KEY) {
+  // 1) Gemini: 초등학생 눈높이의 짧은 뜻 + 아주 쉬운 예문(+ 예문 뜻)
+  const needG = items.map((it, i) => (it.needMeaning || it.needExample) ? i : -1).filter(i => i >= 0);
+  if (needG.length && env.GEMINI_API_KEY) {
     try {
-      const list = needM.map(i => items[i].word);
+      const list = needG.map(i => items[i].meaning ? { word: items[i].word, meaning: items[i].meaning } : { word: items[i].word });
       const arr = await gemini(env, [{ text: [
-        '다음 영어 단어나 표현의 뜻을 초등학교 3학년이 이해하기 쉬운 짧은 한국어로 알려 주세요.',
-        '뜻이 여러 개면 가장 흔한 1~2개만 쉼표로 이어 주세요. 품사 표시는 빼 주세요.',
-        '그리고 그 단어가 들어간 아주 쉬운 영어 예문(8단어 이하)을 하나 만들어 주세요.',
-        'JSON 배열로만 답하세요: [{"word":"apple","meaning":"사과","example":"I eat an apple."}]',
-        '단어 목록: ' + JSON.stringify(list)
+        '초등학교 3학년 아이의 영어 단어 공부용 자료를 만들어 주세요. 아래 목록의 각 영어 단어(또는 표현)마다:',
+        '1) meaning: 초등학생이 이해하기 쉬운 짧은 한국어 뜻. 목록에 meaning이 이미 있으면 그대로 쓰세요. 없으면 가장 흔한 뜻 1~2개를 쉼표로, 품사 표시는 빼고.',
+        '2) example: 그 단어를 그대로 넣은 아주 쉬운 영어 예문 하나. 8단어 이하, 현재형 위주, 아이 생활(학교·가족·동물·음식·놀이)과 관련된 내용. 주어진 뜻에 맞는 쓰임으로.',
+        '3) exampleKo: 예문의 자연스러운 한국어 번역 (아이가 읽기 쉬운 말투).',
+        'JSON 배열로만 답하세요: [{"word":"apple","meaning":"사과","example":"I eat an apple every day.","exampleKo":"나는 매일 사과를 먹어요."}]',
+        '목록: ' + JSON.stringify(list)
       ].join('\n') }]);
       const map = {};
       (Array.isArray(arr) ? arr : []).forEach(x => { if (x && x.word) map[String(x.word).trim().toLowerCase()] = x; });
-      needM.forEach(i => {
+      needG.forEach(i => {
         const x = map[items[i].word.toLowerCase()];
-        if (x) { out[i].meaning = String(x.meaning || '').trim(); out[i].example = String(x.example || '').trim(); }
+        if (!x) return;
+        if (items[i].needMeaning) out[i].meaning = String(x.meaning || '').trim();
+        if (items[i].needExample !== false) {
+          out[i].example = String(x.example || '').trim().slice(0, 140);
+          out[i].exampleKo = String(x.exampleKo || '').trim().slice(0, 140);
+        }
       });
-    } catch (e) { /* 아래 구글 번역으로 */ }
+    } catch (e) { /* 아래 구글 번역·사전으로 */ }
   }
   // 2) 구글 번역(보조) + 3) 사전(발음기호·녹음·예문)
   await Promise.all(items.map(async (it, i) => {
@@ -620,7 +657,7 @@ async function lookup(env, items) {
         const data = await fetchJson('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(it.word.toLowerCase()), {}, 6000);
         const d = parseDict(data);
         out[i].phonetic = d.phonetic; out[i].audio = d.audio;
-        if (!out[i].example) out[i].example = d.example;
+        if (!out[i].example && it.needExample !== false) out[i].example = d.example;
       } catch (e) { }
     })());
     await Promise.all(jobs);
@@ -652,7 +689,7 @@ function applyLookup(r, l) {
   if (!String(r[W.meaning]).trim()) r[W.meaning] = l.meaning || '(뜻을 입력해 주세요)';
   if (!r[W.phonetic] && l.phonetic) r[W.phonetic] = l.phonetic;
   if (!r[W.audio] && l.audio) r[W.audio] = l.audio;
-  if (!r[W.example] && l.example) r[W.example] = l.example;
+  if (!r[W.example] && l.example) { r[W.example] = l.example; if (l.exampleKo) r[W.exampleKo] = l.exampleKo; }
 }
 
 /* ---------------- 사진으로 단어 찾기 ---------------- */

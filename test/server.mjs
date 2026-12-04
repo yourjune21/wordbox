@@ -81,9 +81,11 @@ async function fakeGoogle(url, opt) {
   if (u.hostname === 'generativelanguage.googleapis.com') {
     const txt = JSON.stringify(body);
     if (txt.includes('inline_data')) return J({ candidates: [{ content: { parts: [{ text: '[{"word":"tiger","meaning":"호랑이"},{"word":"lion","meaning":"사자"}]' }] } }] });
-    const list = JSON.parse(txt.match(/단어 목록: (\[.*?\])/)[1].replace(/\\"/g, '"'));
+    const prompt = body.contents[0].parts[0].text;
+    const list = JSON.parse(prompt.slice(prompt.indexOf('목록: ') + 4));
     const dict = { apple: '사과', banana: '바나나', grape: '포도', cat: '고양이', dog: '개', 'get up': '일어나다' };
-    return J({ candidates: [{ content: { parts: [{ text: JSON.stringify(list.filter(w => dict[w.toLowerCase()]).map(w => ({ word: w, meaning: dict[w.toLowerCase()], example: `I like ${w}.` }))) }] } }] });
+    const out = list.map(x => ({ word: x.word, meaning: x.meaning || dict[x.word.toLowerCase()] || '', example: `I like the ${x.word}.`, exampleKo: `나는 ${x.meaning || dict[x.word.toLowerCase()] || x.word}이(가) 좋아요.` })).filter(x => x.meaning || true);
+    return J({ candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] } }] });
   }
   if (u.hostname === 'translate.googleapis.com') { const q = u.searchParams.get('q'); return J([[[q === 'orange' ? '주황색' : q + '(번역)', q]]]); }
   if (u.hostname === 'api.dictionaryapi.dev') {

@@ -218,6 +218,7 @@ input[type=range]{accent-color:var(--accent);}
 .flash .pron{color:var(--ink3);font-size:.92rem;}
 .flash .kor{font-weight:800;font-size:1.6rem;color:var(--accent);text-align:center;word-break:keep-all;}
 .flash .ex{font-size:.95rem;color:var(--ink2);text-align:center;line-height:1.55;margin-top:6px;}
+.flash .ex .exko{font-size:.85rem;color:var(--ink3);margin-top:3px;}
 .flash .ex b{color:var(--ink);background:var(--warn-s);padding:0 3px;border-radius:4px;}
 .sounds{display:flex;gap:8px;justify-content:center;margin:4px 0 16px;}
 .snd{width:48px;height:48px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:1.2rem;display:flex;align-items:center;justify-content:center;transition:background .15s;}
@@ -451,7 +452,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '6.5', APP_DATE = '2026-12-04';
+const APP_VERSION = '6.6', APP_DATE = '2026-12-04';
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer');
   const sv = S.data && S.data.version;
@@ -514,6 +515,7 @@ function run(fn, ...a){
     case 'saveUnit': return api('units', { unit:a[0], examDate:a[1], auth });
     case 'profiles': return api('profiles', Object.assign({ auth }, a[0]));
     case 'ocrImage': return api('ocr', { image:a[0], mime:a[1] }).then(r => r.items);
+    case 'fillExamples': return api('examples', {});
     case 'importOld': return api('import', { profile:pid, auth, words:a[0].words, logs:a[0].logs, replace:!!a[1] });
     default: return Promise.reject(new Error('unknown ' + fn));
   }
@@ -795,7 +797,7 @@ function bindSounds(root, w){
 function exampleHtml(w){
   if(!w.example || !ST().showExample) return '';
   const re = new RegExp('(' + w.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
-  return `<div class="ex">${esc(w.example).replace(re, '<b>$1</b>')}</div>`;
+  return `<div class="ex">${esc(w.example).replace(re, '<b>$1</b>')}${w.exampleKo ? `<div class="exko">${esc(w.exampleKo)}</div>` : ''}</div>`;
 }
 function phoneticHtml(w){ return ST().showPhonetic && w.phonetic ? `<div class="pron">${esc(w.phonetic)}</div>` : ''; }
 
@@ -1489,7 +1491,7 @@ function openAddSheet(tab){
           <datalist id="unitDl">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
           <label class="lab">단어</label>
           <textarea class="field" id="wordIn" placeholder="apple 사과&#10;banana&#10;get up - 일어나다&#10;How are you?">${esc(S.draft || '')}</textarea>
-          <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻·발음·예문을 자동으로 찾아요.</p>
+          <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻을 자동으로 찾아요. 쉬운 예문과 예문 뜻은 항상 자동으로 만들어요.</p>
           <div class="chips" id="prev"></div>
           <div class="sheet-foot"><button class="btn block lg" id="addGo" disabled>담기</button></div>`;
         const ta = $('#wordIn');
@@ -1637,7 +1639,7 @@ function openWordSheet(w){
       <div class="big-word" style="font-size:2.6rem;margin-bottom:4px;">${esc(w.word)}</div>
       ${w.phonetic ? `<div class="sub" style="margin:0 0 4px;">${esc(w.phonetic)}</div>` : ''}
       <div style="font-size:1.4rem;font-weight:800;color:var(--accent);">${esc(w.meaning)}</div>
-      ${w.example ? `<p class="sub" style="margin:12px 0 0;font-size:.95rem;">${esc(w.example)}</p>` : ''}
+      ${w.example ? `<p class="sub" style="margin:12px 0 0;font-size:.95rem;">${esc(w.example)}${w.exampleKo ? `<br><span style="color:var(--ink3);font-size:.85rem;">${esc(w.exampleKo)}</span>` : ''}</p>` : ''}
       <div style="margin-top:14px;">${soundsHtml(true)}</div></div>
     <div class="row" style="justify-content:center;gap:6px;margin-bottom:16px;">
       <span class="pill b${w.box}">${boxName(w.box)}</span>${w.unit ? `<span class="pill">${esc(w.unit)}</span>` : ''}
@@ -1670,10 +1672,11 @@ function openEditSheet(w){
     <label class="lab">뜻</label><input class="field" id="eM" value="${esc(hasMeaning(w) ? w.meaning : '')}" placeholder="뜻을 입력해 주세요">
     <label class="lab">단원</label><input class="field" id="eU" list="eUdl" value="${esc(w.unit)}"><datalist id="eUdl">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label class="lab">예문</label><input class="field" id="eE" value="${esc(w.example)}">
+    <label class="lab">예문 뜻</label><input class="field" id="eK" value="${esc(w.exampleKo || '')}">
     <div class="sheet-foot"><div class="row nw"><button class="btn lg sec grow" id="eNo">취소</button><button class="btn lg grow" id="eYes">저장</button></div></div>`, () => {
     $('#eNo').onclick = () => openWordSheet(w);
     $('#eYes').onclick = async () => {
-      const f = { word:$('#eW').value.trim(), meaning:$('#eM').value.trim(), unit:$('#eU').value.trim(), example:$('#eE').value.trim() };
+      const f = { word:$('#eW').value.trim(), meaning:$('#eM').value.trim(), unit:$('#eU').value.trim(), example:$('#eE').value.trim(), exampleKo:$('#eK').value.trim() };
       if(!/^[A-Za-z]/.test(f.word)){ toast('영단어는 영어로 시작해야 해요.'); return; }
       if(!f.meaning) f.meaning = w.meaning;
       try{ await call('updateWord', '저장 중…', w.id, f); Object.assign(w, f); renderAll(); openWordSheet(w); toast('저장했어요.'); }
@@ -2111,6 +2114,7 @@ async function reloadData(afterSwitch){
     S.profileId = S.data.profile.id; lsSet(KEY_PROFILE, S.profileId);
     renderAll(); checkNewBadges();
     if(!S.data.profile.name && S.data.profiles.length === 1) gateName();
+    fillExamplesInBackground();
     return true;
   }catch(e){
     if(['NO_SHEET', 'NO_ACCESS', 'BRIDGE', 'BAD_SECRET'].includes(e.code)){ gateSheet(e.code === 'NO_SHEET' ? '' : errMsg(e)); return false; }
@@ -2119,6 +2123,23 @@ async function reloadData(afterSwitch){
     else toast('불러오지 못했어요: ' + errMsg(e));
     return false;
   }
+}
+/* 예문이 없는 단어는 앱을 쓰는 동안 뒤에서 30개씩 채워요 */
+let exFilling = false;
+async function fillExamplesInBackground(){
+  if(exFilling || !S.data || !S.data.hasGemini) return;
+  if(!S.data.words.some(w => !w.example)) return;
+  exFilling = true;
+  try{
+    for(let round = 0; round < 30; round++){
+      const r = await run('fillExamples');
+      Object.entries(r.updates || {}).forEach(([id, u]) => { const w = S.data.words.find(x => x.id === id); if(w) Object.assign(w, u); });
+      if(r.filled && S.view === 'words' && !$('#sheetWrap').classList.contains('open')) renderWords();
+      if(!r.remaining || r.stuck) break;
+      await sleep(1500);
+    }
+  }catch(e){ /* 다음에 다시 시도 */ }
+  finally{ exFilling = false; }
 }
 $('#reloadBtn').onclick = async () => {
   if(!S.data || S.session) return;

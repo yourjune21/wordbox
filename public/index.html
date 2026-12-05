@@ -568,7 +568,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.0', APP_DATE = '2026-12-05';
+const APP_VERSION = '8.1', APP_DATE = '2026-12-05';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -613,6 +613,8 @@ const KEY_APPKEY = 'wb-appkey', KEY_FAMILY = 'wb-family', KEY_PROFILE = 'wb-prof
 const API = { key: '', family: '' };
 let CFG = { hasTTS:false, family:null, version:'' };
 /* 헤더에는 영문·숫자만 실을 수 있어서(한글 비밀번호면 fetch가 바로 실패해요) 그 밖의 글자는 인코딩해서 보내요 */
+/* 두 번 보내도 결과가 같은 저장 요청은 연결이 순간 끊겼을 때 자동으로 다시 보내요 (학습 기록은 따로 대기열로 다시 보내요) */
+const SAFE_RETRY = new Set(['settings', 'units', 'profiles', 'verify-pin', 'words', 'word/update', 'word/delete', 'word/reset', 'examples', 'ocr', 'family/info', 'family/update', 'invite/check', 'admin/overview', 'admin/site']);
 const hdr = v => /^[\x20-\x7E]*$/.test(String(v)) ? String(v) : encodeURIComponent(String(v));
 async function api(path, body, attempt){
   attempt = attempt || 0;
@@ -624,8 +626,8 @@ async function api(path, body, attempt){
   try{ r = await fetch('/api/' + path, opt); }
   catch(e){
     /* 휴대폰은 네트워크가 바뀌는 순간 요청이 끊기곤 해요: 읽기 요청은 두 번 더 다시 시도 */
-    if(!body && attempt < 2){ await sleep(800 * (attempt + 1)); return api(path, body, attempt + 1); }
-    const er = new Error('서버에 닿지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+    if((!body || SAFE_RETRY.has(path.split('?')[0])) && attempt < 2){ await sleep(800 * (attempt + 1)); return api(path, body, attempt + 1); }
+    const er = new Error('서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요. 광고 차단 앱·VPN을 쓰고 있다면 예외 목록에 wordbox.yourjune21.workers.dev를 넣어 주세요.');
     er.code = 'OFFLINE'; er.detail = `${e && e.name || 'Error'}: ${e && e.message || e} · 온라인: ${navigator.onLine ? '예' : '아니요'} · /api/${path.split('?')[0]}`;
     throw er;
   }

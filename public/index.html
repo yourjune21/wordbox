@@ -581,7 +581,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.3', APP_DATE = '2026-12-05';
+const APP_VERSION = '8.5', APP_DATE = '2026-12-05';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -1347,9 +1347,9 @@ function rTiles(item){
   for(let i = 0; i < 6; i++){ tiles = shuffle(tiles); if(answers.length < 2 || tiles.map(x => x.t).join('|') !== answers.join('|')) break; }
   $('#body').innerHTML = `<div class="q-label">${wordMode ? '단어를 순서대로 놓아요' : '뜻을 보고 철자를 맞춰요'}</div>
     <div class="big-kor">${esc(w.meaning)}</div>${soundsHtml(false)}<div class="slots" id="slots"></div>
-    <div class="tile-kb ${lsGet(KEY_TILEKB, false) ? '' : 'hidden'}" id="tkWrap"><input class="field" id="tkIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" placeholder="${wordMode ? '단어를 띄어서 입력해요' : '철자를 입력해요'}"></div>
+    <div class="tile-kb" id="tkWrap"><input class="field" id="tkIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="done" aria-label="키보드로 입력" placeholder="${wordMode ? '⌨️ 여기를 눌러 단어를 띄어서 입력' : '⌨️ 여기를 눌러 키보드로 입력'}"></div>
     <div class="tiles" id="tiles"></div>`;
-  $('#foot').innerHTML = `<div class="row nw"><button class="btn sec" id="tkTog" title="키보드로 입력">⌨️ ${lsGet(KEY_TILEKB, false) ? '타일로' : '키보드로'}</button><button class="btn grow sec" id="clr">다시 놓기</button></div>`;
+  $('#foot').innerHTML = `<button class="btn block sec" id="clr">다시 놓기</button>`;
   bindSounds($('#body'), w);
   let draw = () => {
     $('#slots').innerHTML = slots.map((s, i) => s.fixed !== undefined
@@ -1421,18 +1421,16 @@ function rTiles(item){
   tk.oninput = fromInput;
   tk.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); } };
   /* 타일을 눌러 놓거나 뺄 때 입력칸도 맞춰 주기 */
-  const syncInput = () => { if(!$('#tkWrap').classList.contains('hidden')) tk.value = free.filter(x => x.fill >= 0).map(x => tiles[x.fill].t).join(wordMode ? ' ' : '') + (wordMode && free.some(x => x.fill >= 0) && free.some(x => x.fill < 0) ? ' ' : ''); };
+  const syncInput = () => { tk.value = free.filter(x => x.fill >= 0).map(x => tiles[x.fill].t).join(wordMode ? ' ' : '') + (wordMode && free.some(x => x.fill >= 0) && free.some(x => x.fill < 0) ? ' ' : ''); };
   const _draw = draw;
   draw = () => { _draw(); if(document.activeElement !== tk) syncInput(); };
-  $('#tkTog').onclick = () => {
-    const on = $('#tkWrap').classList.toggle('hidden') === false;
-    lsSet(KEY_TILEKB, on);
-    $('#tkTog').textContent = '⌨️ ' + (on ? '타일로' : '키보드로');
-    if(on){ syncInput(); tk.focus(); }
-  };
+  /* 한 번 키보드로 입력하면 기억해서, 다음 문제부터 바로 입력칸에 커서를 둬요 (PC는 항상) */
+  tk.addEventListener('focus', () => lsSet(KEY_TILEKB, true));
+  /* 입력칸을 비워 둔 채 타일을 누르면 '타일 파'로 보고 자동 커서를 꺼요 */
+  tk.addEventListener('blur', e => { if(!tk.value && !item.done && e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.tiles')) lsSet(KEY_TILEKB, false); });
   draw();
-  if(lsGet(KEY_TILEKB, false) && isDesk()) setTimeout(() => tk.focus(), 50);
-  $('#clr').onclick = () => { if(item.done) return; clearAll(); tk.value = ''; draw(); if(!$('#tkWrap').classList.contains('hidden')) tk.focus(); };
+  if(isDesk() || lsGet(KEY_TILEKB, false)) setTimeout(() => { if(!item.done) tk.focus(); }, 80);
+  $('#clr').onclick = () => { if(item.done) return; clearAll(); tk.value = ''; draw(); if(isDesk() || lsGet(KEY_TILEKB, false)) tk.focus(); };
 }
 function rType(item){
   const w = item.w, isTest = item.mode === 'test', s = S.session, st = ST();
@@ -1497,6 +1495,37 @@ function rSpeak(item){
 }
 
 /* 키보드 단축키 (PC) */
+/* ---------- 휴대폰 뒤로가기 ----------
+   뒤로가기를 앱이 먼저 받아서, 열린 것부터 차례로 닫아요:
+   학습 중 → 결과 화면 → 첫 화면 / 창(설정 등) → 닫기 / 다른 탭 → 오늘 / 오늘에서 두 번 → 앱 나가기 */
+let backArmed = 0;
+function armBack(){ try{ if(!history.state || !history.state.wbGuard) history.pushState({ wbGuard:1 }, ''); }catch(e){} }
+function handleBack(){
+  if(!$('#gate').classList.contains('hidden')) return false;
+  const scr = $('#screen');
+  if(!scr.classList.contains('hidden')){
+    const fbc = $('#fb.show #contBtn');
+    const quit = $('#quitBtn'), home = $('#homeBtn');
+    if(home){ home.click(); return true; }          // 결과 화면 → 첫 화면
+    if(quit){ quit.click(); return true; }          // 학습·연습 중 → 그만하기(결과 화면)
+    if(fbc){ fbc.click(); return true; }
+    closeScreen(); renderAll(); return true;
+  }
+  if($('#sheetWrap').classList.contains('open')){ closeSheet(); return true; }
+  if(S.view && S.view !== 'home'){ go('home'); return true; }
+  return false;
+}
+window.addEventListener('popstate', () => {
+  if(handleBack()){ backArmed = 0; armBack(); return; }
+  /* 첫 화면에서는 한 번 더 누르면 나가요 */
+  if(Date.now() - backArmed < 2000){ history.back(); return; }
+  backArmed = Date.now();
+  toast('한 번 더 누르면 앱이 닫혀요');
+  armBack();
+});
+/* 결과 화면의 '돌아가기'는 항상 첫 화면(오늘)으로 */
+document.addEventListener('click', e => { if(e.target.closest('#homeBtn')) setTimeout(() => { if(S.view !== 'home') go('home'); }, 0); }, true);
+
 document.addEventListener('keydown', e => {
   if($('#screen').classList.contains('hidden')){
     if(e.key === 'Escape' && $('#sheetWrap').classList.contains('open')) closeSheet();
@@ -1550,6 +1579,7 @@ async function endSession(){
   }
   if(!$('#homeBtn')) $('#foot').innerHTML = `<div class="stack">${retry.length ? '<button class="btn block soft" id="again">틀린 단어 카드로 다시 보기</button>' : ''}<button class="btn block lg" id="homeBtn" data-primary>돌아가기</button></div>`;
   $('#homeBtn').onclick = () => { closeScreen(); renderAll(); };
+  const qb = $('#quitBtn'); if(qb) qb.onclick = () => { const h = $('#homeBtn'); if(h) h.click(); };
   const ag = $('#again'); if(ag) ag.onclick = () => startSession('practice', shuffle(retry).map(w => ({ w, mode:'card' })));
   if(s.first && pct >= 80){ confetti(); beep(true); }
   await flushAll();
@@ -2952,6 +2982,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:'){
 
 window.addEventListener('hashchange', () => { if(/^#(join|invite)=/.test(location.hash)) location.reload(); });
 function startApp(){
+  armBack();
   $('#adminBtn').classList.toggle('hidden', !CFG.isAdmin);
   if(D.source === 'server' && !CFG.hasTTS){ D.source = 'dict'; saveDevice(); }
   applyKid();

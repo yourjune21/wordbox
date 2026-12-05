@@ -66,7 +66,7 @@ async def main():
         for rnd in range(3):
             st = await pg2.evaluate("(()=>{const s=__app.S.session;if(!s)return null;const it=s.queue[s.idx];return {m:it.mode,w:it.w.word}})()")
             if not st or st['m']!='tiles': print('not tiles:', st); break
-            await pg2.click('#tkTog'); await pg2.wait_for_timeout(200)
+            await pg2.wait_for_timeout(200)
             await shot(pg2, f'7_tiles_kb_{rnd}')
             word = st['w']
             await pg2.type('#tkIn', 'zz', delay=30)  # 없는 글자는 무시

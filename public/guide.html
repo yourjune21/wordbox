@@ -52,6 +52,7 @@ th{background:#F7F8FB;font-weight:700;white-space:nowrap;}
 details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;}
 details summary{cursor:pointer;font-weight:700;}
 details[open] summary{margin-bottom:6px;}
+@media(max-width:620px){table{display:block;overflow-x:auto;} th,td{min-width:96px;}}
 footer{color:var(--ink3);font-size:.85rem;text-align:center;padding:24px 0 40px;}
 .back{position:fixed;right:16px;bottom:16px;background:var(--brand);color:#fff;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:1.2rem;}
 @media print{.back,.top-links{display:none;} section{break-inside:avoid;border:none;} body{background:#fff;}}
@@ -61,7 +62,8 @@ footer{color:var(--ink3);font-size:.85rem;text-align:center;padding:24px 0 40px;
 <header><div class="wrap">
   <h1>📦 단어 상자 사용 설명서</h1>
   <p class="lead">초등학생 영어 <b>단어시험 대비</b>용 가족 단어장이에요. 처음 쓰는 분도 순서대로 따라 하면 10분 안에 시작할 수 있게 적었어요.</p>
-  <div class="top-links"><a class="btn" href="/">단어 상자 열기</a><a class="btn soft" href="#start">처음 시작하기</a><a class="btn soft" href="#faq">문제 해결</a></div>
+  <div class="top-links"><a class="btn" href="/">단어 상자 열기</a><a class="btn soft" href="#start">처음 시작하기</a><a class="btn soft" href="#faq">문제 해결</a><a class="btn soft" href="/install.html">직접 설치하기(옵션 1)</a></div>
+  <p class="lead" style="margin-top:12px;font-size:.92rem;">이 설명서는 초대를 받아 <b>사이트를 같이 쓰는 방법(옵션 2)</b>이에요. 내 Cloudflare에 따로 설치하려면 <a href="/install.html">직접 설치 안내</a>를 보세요.</p>
 </div></header>
 
 <div class="wrap">
@@ -388,7 +390,7 @@ cat, dog, bird</pre>
 
 <section id="admin">
   <h2>🛡 15. 관리자용 안내</h2>
-  <p>이 장은 사이트를 운영하는 분(Cloudflare에 배포한 사람)을 위한 내용이에요.</p>
+  <p>이 장은 사이트를 운영하는 분(Cloudflare에 배포한 사람)을 위한 내용이에요. 처음 설치하는 방법은 <a href="/install.html">직접 설치 안내</a>에 있어요.</p>
 
   <h3>관리자 비밀번호와 관리자 가정</h3>
   <ul>

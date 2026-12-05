@@ -2,6 +2,9 @@
 
 초등학생 영어 **단어 시험 대비** 웹앱이에요. 앱은 **Cloudflare Workers** 사이트 하나에서 돌고, **여러 가정(10곳 안쪽 권장)** 이 같이 써요. 단어와 학습 기록은 **가정마다 자기 구글 시트**에 따로 저장돼서 다른 가정은 볼 수 없어요.
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/yourjune21/wordbox)
+
+🛠 **내 Cloudflare에 직접 설치(옵션 1):** 위 버튼을 누르거나 배포된 사이트의 `/install.html` (파일: `public/install.html`) — 배포 버튼 / 포크 두 가지 방법과 업데이트 방법
 📖 **가정용 사용 설명서:** 배포된 사이트의 `/guide.html` (파일: `public/guide.html`)
 
 - 여러 가정: 관리자가 초대 코드를 만들어 주면 각 가정이 자기 시트로 '우리 가정'을 만들어요. 기기는 **가정 코드**(또는 연결 링크)로 연결해요

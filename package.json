@@ -1,8 +1,8 @@
 {
   "name": "wordbox",
-  "version": "6.1.0",
+  "version": "8.3.0",
   "private": true,
-  "description": "단어 상자 — 초등 영어 단어 시험 대비 웹앱 (Cloudflare Pages + Google Sheets)",
+  "description": "단어 상자 — 초등 영어 단어 시험 대비 웹앱 (Cloudflare Workers + Google Sheets)",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
@@ -10,5 +10,21 @@
   "devDependencies": {
     "wrangler": "^4"
   },
-  "type": "module"
+  "type": "module",
+  "cloudflare": {
+    "bindings": {
+      "KV": {
+        "description": "가정·초대 코드·사용량을 저장하는 KV 저장소예요. 자동으로 만들어져요."
+      },
+      "AI": {
+        "description": "서버 음성(발음)용 Workers AI예요."
+      },
+      "APP_PASSWORD": {
+        "description": "관리자 비밀번호. 꼭 정해 주세요 (처음 시작하기·관리자 메뉴에 써요)."
+      },
+      "GEMINI_API_KEY": {
+        "description": "선택. 구글 AI Studio의 제미나이 키. 비워 두고 나중에 앱 설정에서 넣어도 돼요."
+      }
+    }
+  }
 }

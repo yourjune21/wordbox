@@ -581,7 +581,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.2', APP_DATE = '2026-12-05';
+const APP_VERSION = '8.3', APP_DATE = '2026-12-05';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -2133,7 +2133,8 @@ async function loadFamilyBox(){
         <button class="btn sm soft" id="famKeySave">저장</button>${f.geminiOwn ? '<button class="btn sm sec" id="famKeyDel" style="color:var(--bad);">삭제</button>' : ''}</div></div>
     ${row('오늘 사용량', Object.keys(USE_NAMES).map(k => `${USE_NAMES[k]} <b>${u[k] || 0}</b>${k === 'ttsNew' ? ` / ${f.limits.ttsNew}` : ''}`).join(' · ') + '<br><span class="small muted">대략적인 수치예요. 새 서버 음성은 하루 한도가 있고, 넘으면 사전 녹음·기기 목소리로 읽어요.</span>', '')}
     ${row('이 기기 연결 해제', '이 기기에서만 우리 가정 연결을 끊어요. 단어·기록은 시트에 그대로 있어요.', '<button class="btn sm sec" id="famOut">해제</button>')}
-    ${row('사용 설명서', '처음 쓰는 가족을 위한 자세한 안내', '<a class="btn sm soft" href="/guide.html" target="_blank" rel="noopener">📖 열기</a>')}`;
+    ${row('사용 설명서 · 같이 쓰기 (옵션 2)', '초대받아 이 사이트를 같이 쓰는 가정을 위한 안내. 시트 연결부터 앱 사용법까지', '<a class="btn sm soft" href="/guide.html" target="_blank" rel="noopener">열기</a>')}
+    ${row('직접 설치 안내 (옵션 1)', '내 Cloudflare 계정에 우리 가정만 쓰는 사이트를 따로 만드는 방법. 배포 버튼·포크·업데이트', '<a class="btn sm sec" href="/install.html" target="_blank" rel="noopener">열기</a>')}`;
   bindCodeCard(box, f.code, f.name);
   const upd = async (body, msg) => {
     try{ busy(true, '저장 중…'); await api('family/update', Object.assign({ auth:S.parentPin || '' }, body)); toast(msg); loadFamilyBox(); }
@@ -2604,7 +2605,7 @@ function printTest(P){
 /* ---------- 처음 연결 화면 ---------- */
 function showGate(html, mount){ const g = $('#gate'); g.innerHTML = html; g.classList.remove('hidden'); g.scrollTop = 0; if(mount) mount(g); }
 function closeGate(){ $('#gate').classList.add('hidden'); $('#gate').innerHTML = ''; }
-const GUIDE = '<a href="/guide.html" target="_blank" rel="noopener">📖 사용 설명서</a>';
+const GUIDE = '<a href="/guide.html" target="_blank" rel="noopener">사용 설명서</a> · <a href="/install.html" target="_blank" rel="noopener">직접 설치</a>';
 function setFamily(code){ API.family = code || ''; lsSet(KEY_FAMILY, API.family); }
 async function copyText(t, msg){
   try{ await navigator.clipboard.writeText(t); }

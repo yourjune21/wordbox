@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단어 상자 직접 설치하기</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--brand:#4F6BED;--brand-s:#EEF2FF;--ink:#1D2433;--ink2:#4A5468;--ink3:#7B8498;--line:#E3E7EF;--bg:#F7F8FB;--good:#1F9D6B;--good-s:#E6F6EF;--warn:#B7791F;--warn-s:#FFF6E0;--bad:#D64545;--bad-s:#FDECEC;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.75;font-size:16px;word-break:keep-all;}
+header{background:#fff;border-bottom:1px solid var(--line);}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px;}
+header .wrap{padding:28px 20px 22px;}
+h1{font-size:1.7rem;margin:0 0 6px;}
+.lead{color:var(--ink2);margin:0;}
+.top-links{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;}
+.btn{display:inline-block;padding:9px 16px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem;}
+.btn.soft{background:var(--brand-s);color:var(--brand);}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin:22px 0;}
+nav.toc b{display:block;margin-bottom:6px;}
+nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:28px;}
+nav.toc li{break-inside:avoid;font-size:.94rem;}
+@media(max-width:620px){nav.toc ol{columns:1;}}
+a{color:var(--brand);}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px;}
+@media(max-width:620px){section{padding:18px 16px;}}
+h2{font-size:1.3rem;margin:0 0 10px;display:flex;align-items:center;gap:8px;}
+h3{font-size:1.06rem;margin:22px 0 6px;}
+p{margin:8px 0;}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;}
+ol.steps>li{counter-increment:s;position:relative;padding:2px 0 12px 42px;}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+ul{padding-left:22px;}
+.note,.tip,.warn{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.94rem;}
+.tip{background:var(--good-s);} .note{background:var(--brand-s);} .warn{background:var(--warn-s);}
+.tip b:first-child,.note b:first-child,.warn b:first-child{margin-right:4px;}
+code{word-break:break-all;}
+code,kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#F1F3F8;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em;}
+kbd{background:#fff;box-shadow:0 1px 0 var(--line);}
+pre{background:#1D2433;color:#E9ECF5;border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.88rem;line-height:1.6;}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.93rem;}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top;}
+th{background:#F7F8FB;font-weight:700;white-space:nowrap;}
+.menu{font-weight:700;background:#F1F3F8;border-radius:6px;padding:0 6px;white-space:nowrap;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0;}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
+.card .t{font-weight:800;}
+.card .d{color:var(--ink2);font-size:.92rem;}
+.boxes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+.boxes span{flex:1;min-width:86px;text-align:center;border-radius:10px;padding:8px 4px;font-size:.85rem;background:var(--brand-s);}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;}
+details summary{cursor:pointer;font-weight:700;}
+details[open] summary{margin-bottom:6px;}
+@media(max-width:620px){table{display:block;overflow-x:auto;} th,td{min-width:96px;}}
+footer{color:var(--ink3);font-size:.85rem;text-align:center;padding:24px 0 40px;}
+.back{position:fixed;right:16px;bottom:16px;background:var(--brand);color:#fff;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:1.2rem;}
+@media print{.back,.top-links{display:none;} section{break-inside:avoid;border:none;} body{background:#fff;}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>🛠 단어 상자 직접 설치하기</h1>
+  <p class="lead">우리 가정만 쓰는 단어 상자를 <b>내 Cloudflare 계정</b>에 따로 만드는 방법이에요(옵션 1). 초대를 받아 기존 사이트를 같이 쓰는 방법(옵션 2)은 <a href="/guide.html">사용 설명서</a>를 보세요.</p>
+  <div class="top-links"><a class="btn" href="#deploy-btn">바로 설치하기</a><a class="btn soft" href="#compare">어떤 방법이 맞을까?</a><a class="btn soft" href="/guide.html">같이 쓰기 설명서</a></div>
+</div></header>
+
+<div class="wrap">
+<nav class="toc"><b>목차</b><ol>
+  <li><a href="#compare">옵션 1과 옵션 2 비교</a></li>
+  <li><a href="#ready">준비물</a></li>
+  <li><a href="#deploy-btn">방법 A. 배포 버튼 (가장 쉬움)</a></li>
+  <li><a href="#fork">방법 B. 포크 (업데이트가 쉬움)</a></li>
+  <li><a href="#first">설치 후 처음 할 일</a></li>
+  <li><a href="#vars">비밀번호·제미나이 키 넣기</a></li>
+  <li><a href="#update">새 버전으로 업데이트</a></li>
+  <li><a href="#cost">무료 한도</a></li>
+  <li><a href="#trouble">문제 해결</a></li>
+</ol></nav>
+
+<section id="compare">
+  <h2>⚖️ 1. 옵션 1과 옵션 2 비교</h2>
+  <table>
+    <tr><th></th><th>옵션 1 · 직접 설치 (이 문서)</th><th>옵션 2 · 같이 쓰기</th></tr>
+    <tr><td>방법</td><td>내 Cloudflare에 내 사이트를 만들어요</td><td>관리자의 사이트에 초대 코드로 가정을 만들어요</td></tr>
+    <tr><td>준비</td><td>GitHub·Cloudflare·구글 계정, 20~30분</td><td>구글 계정, 10분</td></tr>
+    <tr><td>내 데이터</td><td>사이트도 시트도 모두 내 것. <b>다른 사람이 접근할 수 없어요</b></td><td>시트는 내 것이지만, 사이트 운영자는 구조상 접근할 수 있는 위치예요</td></tr>
+    <tr><td>비용</td><td>무료 한도 안에서 0원 (한도는 우리 가정만 써요)</td><td>0원 (사이트 한도를 여러 가정이 나눠 써요)</td></tr>
+    <tr><td>업데이트</td><td>내가 직접 받아야 해요 (<a href="#update">방법</a>)</td><td>관리자가 올리면 자동</td></tr>
+    <tr><td>관리</td><td>내가 관리자 (초대 기능으로 친척 등도 부를 수 있어요)</td><td>신경 쓸 것 없음</td></tr>
+  </table>
+  <div class="note"><b>어떤 걸 고를까요?</b> 간편함이 우선이면 옵션 2, 데이터를 완전히 우리 집만 갖고 싶거나 여러 가정을 직접 운영하고 싶으면 옵션 1이에요. 옵션 1 안에서는 <b>처음 한 번 쉽게</b> 하려면 방법 A, <b>앞으로 업데이트를 쉽게</b> 받으려면 방법 B가 나아요.</div>
+</section>
+
+<section id="ready">
+  <h2>🧰 2. 준비물</h2>
+  <ul>
+    <li><b>GitHub 계정</b> (무료) — 소스 코드를 내 계정에 복사해 두는 곳이에요. <a href="https://github.com/signup" target="_blank" rel="noopener">github.com 가입</a></li>
+    <li><b>Cloudflare 계정</b> (무료) — 사이트가 돌아가는 곳이에요. <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare 가입</a> (이메일 인증까지 마쳐 주세요)</li>
+    <li><b>구글 계정</b> — 단어를 저장할 구글 시트용. 학교·회사 계정보다 <b>개인 gmail</b>을 권해요.</li>
+    <li>PC를 권해요. 휴대폰으로도 되지만 화면이 좁아 헷갈리기 쉬워요.</li>
+  </ul>
+</section>
+
+<section id="deploy-btn">
+  <h2>🚀 3. 방법 A. 배포 버튼 (가장 쉬움)</h2>
+  <p>버튼 한 번으로 Cloudflare가 소스를 내 GitHub에 복사하고, 필요한 저장소(KV)를 만들고, 배포까지 해 줘요.</p>
+  <p style="margin:16px 0;"><a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/yourjune21/wordbox" target="_blank" rel="noopener">☁️ Deploy to Cloudflare (배포 버튼 열기)</a></p>
+  <ol class="steps">
+    <li>위 버튼을 눌러 Cloudflare에 로그인해요.</li>
+    <li><b>GitHub 연결</b>을 눌러 내 GitHub 계정을 연결하고 허용해요. 새 저장소 이름은 <code>wordbox</code> 그대로 둬도 돼요(비공개로 만들어도 괜찮아요).</li>
+    <li>프로젝트 이름(Worker 이름)은 <code>wordbox</code> 그대로 두면 주소가 <code>wordbox.(내 계정 이름).workers.dev</code>가 돼요.</li>
+    <li>KV 저장소(<code>KV</code>)와 서버 음성(<code>AI</code>)은 자동으로 준비돼요. 따로 고칠 것 없어요.</li>
+    <li>비밀값 입력 칸이 나오면 <b>APP_PASSWORD</b>에 관리자 비밀번호를 넣어요(꼭!). <b>GEMINI_API_KEY</b>는 비워 둬도 돼요. 나중에 앱 설정에서 넣을 수 있어요.</li>
+    <li><b>만들기 및 배포(Create and deploy)</b>를 누르고 1~3분 기다리면 끝. 화면에 나오는 사이트 주소를 열어요.</li>
+  </ol>
+  <div class="tip"><b>그다음은</b> <a href="#first">설치 후 처음 할 일</a>로 가세요.</div>
+</section>
+
+<section id="fork">
+  <h2>🍴 4. 방법 B. 포크 (업데이트가 쉬움)</h2>
+  <p>원본과 연결된 복사본(포크)을 만들어 두면, 원본이 업데이트될 때 GitHub에서 <b>Sync fork</b> 버튼 한 번으로 받아올 수 있어요. 대신 처음에 KV 저장소를 직접 만들고 한 줄을 고쳐야 해요.</p>
+  <h3>① GitHub에서 포크하기</h3>
+  <ol class="steps">
+    <li><a href="https://github.com/yourjune21/wordbox" target="_blank" rel="noopener">github.com/yourjune21/wordbox</a>를 열고 오른쪽 위 <b>Fork</b> → <b>Create fork</b>.</li>
+  </ol>
+  <h3>② Cloudflare에서 KV 저장소 만들기</h3>
+  <ol class="steps">
+    <li>Cloudflare 대시보드 → <span class="menu">Workers KV</span>(스토리지 및 데이터베이스 아래) → <b>Create / 만들기</b> → 이름 <code>wordbox</code> → 만들기.</li>
+    <li>목록에 생긴 <code>wordbox</code>의 <b>ID</b>(32자리 영문·숫자)를 복사해요.</li>
+  </ol>
+  <h3>③ 내 포크에서 한 줄 고치기</h3>
+  <ol class="steps">
+    <li>내 포크 저장소에서 <code>wrangler.jsonc</code> 파일을 열고 오른쪽 위 <b>✏️(연필)</b>을 눌러요.</li>
+    <li><code>"id": "3e7d…"</code> 부분의 따옴표 안을 <b>방금 복사한 내 ID</b>로 바꿔요.</li>
+    <li>오른쪽 위 <b>Commit changes</b> → 다시 <b>Commit changes</b>.</li>
+  </ol>
+  <h3>④ Cloudflare에 연결해서 배포</h3>
+  <ol class="steps">
+    <li>Cloudflare 대시보드 → <span class="menu">Workers 및 Pages</span> → <b>만들기(Create)</b> → <b>Workers</b> 탭 → <b>Git 저장소 가져오기(Import a repository)</b>.</li>
+    <li>GitHub 연결 후 내 <code>wordbox</code> 포크를 고르고, 설정은 그대로 둔 채 <b>배포</b>를 눌러요. (빌드 명령은 비워 두고, 배포 명령은 <code>npx wrangler deploy</code>)</li>
+    <li>배포가 끝나면 <a href="#vars">비밀번호 넣기</a>를 꼭 해 주세요.</li>
+  </ol>
+  <div class="warn"><b>주의:</b> ③을 건너뛰면 다른 사람의 저장소 ID를 가리켜서 배포가 실패해요.</div>
+</section>
+
+<section id="first">
+  <h2>🏁 5. 설치 후 처음 할 일</h2>
+  <ol class="steps">
+    <li>내 사이트 주소(<code>wordbox.(내 계정).workers.dev</code>)를 열면 <b>처음 시작하기 (관리자)</b>가 보여요. 누르고 APP_PASSWORD를 넣어요.</li>
+    <li>가정 이름을 적고, 화면 안내대로 <b>구글 시트에 연결 코드를 붙여넣고 웹 앱으로 배포</b>해서 URL을 넣어요. 이 부분은 <a href="/guide.html#start">사용 설명서 3장</a>과 똑같아요.</li>
+    <li>아이 기기는 <span class="menu">설정 → 🏠 우리 가정</span>의 <b>연결 링크</b>로 연결하고, "아이가 써요"를 고르면 돼요.</li>
+    <li>(선택) 친척 가정도 부르고 싶으면 설정 옆 <b>🛡 → 초대 현황</b>에서 초대 코드를 만들어 보내요. 이때부터는 내가 옵션 2의 관리자가 돼요.</li>
+  </ol>
+  <p>앱 사용법은 <a href="/guide.html">사용 설명서</a>를 그대로 보면 돼요.</p>
+</section>
+
+<section id="vars">
+  <h2>🔑 6. 비밀번호·제미나이 키 넣기</h2>
+  <p>Cloudflare 대시보드 → <span class="menu">Workers 및 Pages → wordbox → 설정</span>에서 <b>"런타임 변수 및 시크릿"</b> 칸의 <b>＋ 변수 추가</b>를 눌러요.</p>
+  <table>
+    <tr><th>이름</th><th>유형</th><th>설명</th></tr>
+    <tr><td><code>APP_PASSWORD</code></td><td>비밀</td><td><b>꼭 넣으세요.</b> 관리자 비밀번호. 없으면 처음 접속한 사람이 관리자가 될 수 있어요.</td></tr>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>비밀</td><td>선택. 넣으면 관리자 가정이 이 키로 AI(뜻·예문·사진)를 써요. 앱의 설정 → 우리 가정에 넣어도 같아요.</td></tr>
+    <tr><td><code>TTS_DAILY</code></td><td>텍스트</td><td>선택. 가정별 하루 새 서버 음성 수(기본 400).</td></tr>
+  </table>
+  <div class="warn"><b>헷갈리기 쉬운 곳:</b> 아래쪽 <b>빌드(Build)</b> 영역에도 "변수 및 암호" 칸이 있는데, 거기 넣으면 사이트가 읽지 못해요. 반드시 위쪽 <b>런타임</b> 칸에 넣고 <b>배포</b>까지 눌러 주세요. 적용됐는지는 <code>/api/config</code> 주소를 열어 <code>"needAdminKey":true</code>인지 보면 알 수 있어요.</div>
+</section>
+
+<section id="update">
+  <h2>🔄 7. 새 버전으로 업데이트</h2>
+  <p>내 사이트는 원본과 따로 돌기 때문에, 원본이 업데이트돼도 자동으로 바뀌지 않아요.</p>
+  <ul>
+    <li><b>방법 B(포크)로 설치했다면:</b> 내 포크 저장소 화면의 <b>Sync fork → Update branch</b>를 누르면 끝. Cloudflare가 자동으로 다시 배포해요. (<code>wrangler.jsonc</code>의 내 ID는 그대로 남아요)</li>
+    <li><b>방법 A(배포 버튼)로 설치했다면:</b> 원본과 연결이 없는 복사본이라 버튼 한 번으로는 안 돼요. 원본 저장소의 <code>public</code>·<code>src</code> 폴더 파일을 내 저장소에 다시 올리면(GitHub 화면의 <b>Add file → Upload files</b>) 자동으로 배포돼요. <code>wrangler.jsonc</code>는 올리지 마세요(내 KV ID가 들어 있어요). 업데이트를 자주 받고 싶다면 방법 B로 다시 설치하는 게 편해요.</li>
+  </ul>
+  <p>업데이트해도 단어·기록은 구글 시트에, 가정 정보는 내 KV에 그대로 있어요.</p>
+</section>
+
+<section id="cost">
+  <h2>💰 8. 무료 한도</h2>
+  <p>Cloudflare 무료 요금제로 충분해요. 한 가정이 쓰면 한도에 닿을 일이 거의 없어요.</p>
+  <ul>
+    <li>서버 음성(Workers AI)은 하루 무료 사용량이 있고, 한 번 만든 소리는 저장해서 다시 써요.</li>
+    <li>KV 저장소는 쓰기 횟수(하루 1,000번)가 가장 빠듯한 한도인데, 앱이 아껴 쓰게 만들어 두었어요.</li>
+    <li>제미나이는 각 가정 구글 계정의 무료 사용량으로 써요.</li>
+    <li>한도와 요금은 Cloudflare·구글 정책에 따라 바뀔 수 있어요.</li>
+  </ul>
+</section>
+
+<section id="trouble">
+  <h2>🛟 9. 문제 해결</h2>
+  <details><summary>배포가 실패해요 (깃허브 커밋 옆 ✗)</summary>
+    <p>Cloudflare 대시보드 → wordbox → <b>배포</b> 탭에서 실패한 항목의 로그를 봐요. 방법 B라면 <code>wrangler.jsonc</code>의 KV ID를 내 것으로 바꿨는지 먼저 확인해요. 일시적인 오류일 때도 있어서, 같은 화면에서 다시 배포하면 될 때가 많아요.</p></details>
+  <details><summary>"관리자 비밀번호가 아직 없어요"가 나와요</summary>
+    <p><a href="#vars">6장</a>대로 <b>런타임</b> 변수에 APP_PASSWORD를 넣고 배포해 주세요.</p></details>
+  <details><summary>"KV 저장소가 연결되지 않았어요"가 나와요</summary>
+    <p>설정 → 바인딩에 <code>KV</code>(KV 네임스페이스)가 있는지 확인해요. 없으면 <b>바인딩 추가 → KV 네임스페이스 → 변수 이름 KV</b>로 만든 저장소를 연결해요.</p></details>
+  <details><summary>휴대폰에서만 접속이 안 돼요</summary>
+    <p>광고 차단 앱·VPN이 <code>workers.dev</code>를 막는 경우가 많아요. 예외 목록에 내 사이트 주소를 넣어 주세요. <a href="/guide.html#faq">사용 설명서의 문제 해결</a>도 참고하세요.</p></details>
+</section>
+
+<footer>단어 상자 직접 설치 안내 · 원본 소스: <a href="https://github.com/yourjune21/wordbox" target="_blank" rel="noopener">github.com/yourjune21/wordbox</a></footer>
+</div>
+<a class="back" href="#" title="맨 위로">↑</a>
+</body>
+</html>

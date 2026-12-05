@@ -284,6 +284,19 @@ input[type=range]{accent-color:var(--accent);}
 .kid-dev .kid-only{display:flex!important;}
 .kid-dev:not(.kid) #lockBtn{color:var(--accent);background:var(--accent-s);}
 .kid .parent-only{display:none!important;}
+.unit-exam{margin-top:2px;}
+.unit-exam select.field{appearance:auto;}
+.prep{margin-bottom:14px;}
+.prep-list{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+.prep-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--line2);flex-wrap:wrap;}
+.prep-row .dday{min-width:56px;height:56px;}
+@media (max-width:640px){.prep-row .ex-btns{width:100%;}.prep-row .ex-btns .btn{flex:1;}}
+.cal .d{position:relative;}
+.cal .d.exam{box-shadow:inset 0 0 0 2px var(--bad);font-weight:800;}
+.ex-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--bad);}
+.cal .d .ex-dot{position:absolute;top:3px;right:3px;}
+.cal-exams{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:.88rem;}
+.cal-exams .ce{display:flex;align-items:center;gap:8px;} .cal-exams .ce.past{opacity:.55;}
 
 /* ===== 디자인 테마 (설정 → 🎨 디자인) ===== */
 html[data-theme="a"]{--bg:#F6F7F9;--card:#fff;--line:#ECEEF2;--line2:#F1F3F6;--ink:#111827;--ink2:#4B5563;--ink3:#8A919E;--accent:#2F5BEA;--accent-d:#2449C9;--accent-s:#E8EDFD;--good:#0F9D7A;--good-s:#E8F7F2;--r:20px;--r-sm:14px;--sh:none;}
@@ -568,7 +581,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.1', APP_DATE = '2026-12-05';
+const APP_VERSION = '8.2', APP_DATE = '2026-12-05';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -642,7 +655,7 @@ function run(fn, ...a){
   const auth = S.parentPin || '';
   switch(fn){
     case 'getData': return api('data?profile=' + encodeURIComponent(pid));
-    case 'addEntries': return api('words', { entries:a[0], unit:a[1], profile:pid });
+    case 'addEntries': return api('words', Object.assign({ entries:a[0], unit:a[1], profile:pid }, a[2] || {}));
     case 'saveResults': return api('results', { profile:a[1] || pid, results:a[0] });
     case 'updateWord': return api('word/update', { id:a[0], fields:a[1], auth });
     case 'deleteWord': return api('word/delete', { id:a[0], auth });
@@ -1146,7 +1159,14 @@ function renderPractice(){
   if(!S.data.words.length){ el.innerHTML = `<div class="card"><div class="empty"><div class="e">🗂️</div>먼저 단어를 넣어 주세요.</div></div>`; return; }
   const us = units();
   if(S.p.unit && !us.includes(S.p.unit)) S.p.unit = '';
-  el.innerHTML = `<div class="grid g-prac">
+  const exU = examUnits();
+  const prep = exU.length ? `<div class="card prep"><h2>${ic('calendar', 18)} 단원평가 대비</h2><p class="sub">시험일이 정해진 단원이에요. 시험 형식대로 연습하고, 전날에는 최종 점검으로 마무리해요.</p>
+    <div class="prep-list">${exU.map(e => { const f = unitFormat(e.unit), weakN = e.words.filter(w => { const a = acc(w); return a !== null && a < 0.7; }).length;
+      const ready = Math.round(100 * e.words.filter(w => w.box >= 3).length / e.words.length);
+      return `<div class="prep-row"><div class="dday ${e.days > ST().examWindow ? 'far' : ''}"><span class="n">${e.days ? 'D-' + e.days : 'D-day'}</span><span class="s">${fmtDate(e.date)}</span></div>
+        <div class="grow" style="min-width:0;"><b>${esc(e.unit)}</b><div class="small muted">단어 ${e.words.length} · 준비 ${ready}%${f ? ' · ' + FMT_NAMES[f] : ''}</div></div>
+        <div class="ex-btns"><button class="btn sm soft" data-pt="${esc(e.unit)}">${ic('test', 16)} 시험 연습</button>${weakN ? `<button class="btn sm sec" data-pw="${esc(e.unit)}">약한 단어 ${weakN}</button>` : ''}<button class="btn sm" data-pf="${esc(e.unit)}">${ic('flag', 16)} 최종 점검</button></div></div>`; }).join('')}</div></div>` : '';
+  el.innerHTML = `${prep}<div class="grid g-prac">
     <div class="card">
       <h2>연습 범위</h2>
       <p class="sub">자유 연습은 복습 일정에 영향을 주지 않아요.</p>
@@ -1166,6 +1186,9 @@ function renderPractice(){
   $$('#pOrder button').forEach(b => b.onclick = () => { S.p.order = b.dataset.o; renderPractice(); });
   $('#pWeak').onclick = () => { S.p.weak = !S.p.weak; renderPractice(); };
   $$('[data-m]', el).forEach(b => b.onclick = () => startPractice(b.dataset.m));
+  $$('[data-pt]', el).forEach(b => b.onclick = () => startExamTest(b.dataset.pt));
+  $$('[data-pf]', el).forEach(b => b.onclick = () => startFinal(b.dataset.pf));
+  $$('[data-pw]', el).forEach(b => b.onclick = () => { const u = b.dataset.pw; startPractice('mix', S.data.words.filter(w => w.unit === u && acc(w) !== null && acc(w) < 0.7)); });
 }
 function startPractice(mode, list){
   const pool = list || practicePool();
@@ -1786,6 +1809,44 @@ function parseInput(text){
   });
   return out;
 }
+/* 단어 넣기: 단원평가 날짜·형식 (단원을 적으면 같이 저장) */
+function unitExamHtml(p, unit){
+  const u = (S.data.units || {})[unit] || {};
+  return `<div class="unit-exam"><div class="row nw" style="gap:10px;align-items:flex-end;">
+      <div class="grow" style="min-width:0;"><label class="lab" for="${p}Date">단원평가 날짜 (선택)</label><input class="field" type="date" id="${p}Date" min="${S.data.today}" value="${esc(u.examDate && u.examDate >= S.data.today ? u.examDate : '')}"></div>
+      <div class="grow" style="min-width:0;"><label class="lab" for="${p}Fmt">시험 형식</label><select class="field" id="${p}Fmt"><option value="">정하지 않음</option>${Object.entries(FMT_NAMES).map(([k, t]) => `<option value="${k}" ${u.format === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div><p class="sub small" id="${p}Note" style="margin:6px 2px 0;">${examNote(unit)}</p></div>`;
+}
+function examNote(unit){
+  const u = (S.data.units || {})[unit];
+  if(unit && u && u.examDate && u.examDate >= S.data.today) return `'${esc(unit)}' 시험일이 이미 ${fmtDate(u.examDate)}로 정해져 있어요. 바꾸면 같이 바뀌어요.`;
+  return '날짜를 넣으면 홈에 D-day가 생기고, 시험 전까지 이 단원 단어를 집중해서 연습해요. 달력에도 표시돼요.';
+}
+function bindUnitExam(p, unitSel){
+  const ui = $(unitSel);
+  const dt = $('#' + p + 'Date'), fm = $('#' + p + 'Fmt');
+  /* 직접 고른 값은 기억하고(touched), 자동으로 채운 값만 단원에 따라 바꿔요 */
+  [dt, fm].forEach(x => x.addEventListener('input', () => { x.dataset.touched = '1'; }));
+  ui.addEventListener('input', () => {
+    const u = (S.data.units || {})[ui.value.trim()];
+    const has = u && ((u.examDate && u.examDate >= S.data.today) || u.format);
+    [[dt, has ? (u.examDate && u.examDate >= S.data.today ? u.examDate : '') : ''], [fm, has ? (u.format || '') : '']].forEach(([x, v]) => {
+      if(has || !x.dataset.touched){ x.value = v; delete x.dataset.touched; }
+    });
+    $('#' + p + 'Note').innerHTML = examNote(ui.value.trim());
+  });
+}
+/* 담기 전에 확인: 날짜만 있고 단원이 없으면 막기. 바뀐 값만 서버로 */
+function unitExamValue(p, unit){
+  const date = $('#' + p + 'Date').value, fmt = $('#' + p + 'Fmt').value;
+  if((date || fmt) && !unit){ toast('단원평가 날짜를 정하려면 단원 이름을 먼저 적어 주세요.'); $('#' + p + 'Date').closest('.unit-exam').previousElementSibling; return null; }
+  if(!unit) return {};
+  const u = (S.data.units || {})[unit] || {}, out = {};
+  if(date !== ((u.examDate && u.examDate >= S.data.today) ? u.examDate : '')) out.examDate = date;
+  if(fmt !== (u.format || '')) out.format = fmt;
+  return out;
+}
+
 function openAddSheet(tab){
   requireParent(() => {
     tab = tab || 'type';
@@ -1802,6 +1863,7 @@ function openAddSheet(tab){
         body.innerHTML = `<label class="lab">단원 (선택)</label>
           <input class="field" id="unitIn" list="unitDl" placeholder="예: 3단원, 11월 2주" value="${esc(lastUnit)}">
           <datalist id="unitDl">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+          ${unitExamHtml('ty', lastUnit)}
           <label class="lab">단어</label>
           <textarea class="field" id="wordIn" placeholder="apple 사과&#10;banana&#10;get up - 일어나다&#10;How are you?">${esc(S.draft || '')}</textarea>
           <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻을 자동으로 찾아요. 쉬운 예문과 예문 뜻은 항상 자동으로 만들어요.</p>
@@ -1819,15 +1881,18 @@ function openAddSheet(tab){
           return ok;
         };
         ta.oninput = upd; upd();
+        bindUnitExam('ty', '#unitIn');
         $('#addGo').onclick = async () => {
           const ok = upd(); if(!ok.length) return;
-          const unit = $('#unitIn').value.trim(); lsSet(KEY_UNIT, unit);
+          const unit = $('#unitIn').value.trim();
+          const ex = unitExamValue('ty', unit); if(!ex) return;
+          lsSet(KEY_UNIT, unit);
           $('#addGo').disabled = true;
           try{
-            const res = await call('addEntries', `단어 ${ok.length}개 뜻 찾는 중…`, ok.map(i => ({ word:i.word, meaning:i.meaning })), unit);
+            const res = await call('addEntries', `단어 ${ok.length}개 뜻 찾는 중…`, ok.map(i => ({ word:i.word, meaning:i.meaning })), unit, ex);
             S.data = res.data; S.draft = '';
             closeSheet(); renderAll(); checkNewBadges();
-            toast(`${res.added}개를 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}`);
+            toast(`${res.added}개를 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}${res.unit && res.unit.examDate ? ` · ${res.unit.unit} 시험 ${fmtDate(res.unit.examDate)}` : ''}`);
           }catch(e){ toast('담지 못했어요: ' + errMsg(e)); upd(); }
         };
       } else if(tab === 'photo'){
@@ -1860,6 +1925,7 @@ function openAddSheet(tab){
                 <input class="ck-in" data-m="${i}" value="${esc(it.meaning)}" placeholder="뜻 (비우면 자동)">
                 ${it.dup ? '<span class="pill ck-dup">이미 있어요</span>' : ''}</div>`).join('')}</div>
             <label class="lab">단원 (선택)</label><input class="field" id="ckUnit" list="unitDl2" placeholder="예: lesson 8, 12월 2주" value="${esc(P.unit != null ? P.unit : lastU)}">${unitList}
+            ${unitExamHtml('ck', P.unit != null ? P.unit : lastU)}
             <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="ckMore">📷 더 찍기</button>
               <button class="btn lg good grow" id="ckGo" ${okN ? '' : 'disabled'}>${okN}개 단어장에 담기</button></div>
               <button class="btn block sm sec" id="ckClear" style="margin-top:8px;color:var(--ink3);">목록 지우고 처음부터</button></div>`;
@@ -1867,6 +1933,7 @@ function openAddSheet(tab){
           $$('[data-w]', wrap).forEach(inp => inp.onchange = () => { P.items[+inp.dataset.w].word = inp.value.trim(); P.items[+inp.dataset.w].on = true; draw(); });
           $$('[data-m]', wrap).forEach(inp => inp.oninput = () => { P.items[+inp.dataset.m].meaning = inp.value; });
           $('#ckUnit').oninput = e => { P.unit = e.target.value; };
+          bindUnitExam('ck', '#ckUnit');
           $('#ckAll').onclick = () => { P.items.forEach(it => { if(!it.dup) it.on = true; }); draw(); };
           $('#ckNone').onclick = () => { P.items.forEach(it => it.on = false); draw(); };
           $('#ckMore').onclick = () => $('#camIn').click();
@@ -1874,10 +1941,12 @@ function openAddSheet(tab){
           $('#ckGo').onclick = async () => {
             const pick = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim()));
             if(!pick.length) return;
-            const unit = $('#ckUnit').value.trim(); lsSet(KEY_UNIT, unit);
+            const unit = $('#ckUnit').value.trim();
+            const ex = unitExamValue('ck', unit); if(!ex) return;
+            lsSet(KEY_UNIT, unit);
             $('#ckGo').disabled = true;
             try{
-              const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })), unit);
+              const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })), unit, ex);
               S.data = res.data; S.photo = null;
               closeSheet(); renderAll(); checkNewBadges();
               toast(`📷 ${res.added}개를 단어장에 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}`);
@@ -2362,13 +2431,18 @@ function renderStats(){
   const first = new Date(cy, cm - 1, 1).getDay(), dim = new Date(cy, cm, 0).getDate();
   let cells = ['일','월','화','수','목','금','토'].map(x => `<div class="wd">${x}</div>`).join('') + '<div></div>'.repeat(first);
   let monthTotal = 0, monthDays = 0;
+  /* 단원 탭의 시험일을 달력에 표시 */
+  const examOn = {};
+  Object.entries(d.units || {}).forEach(([u, v]) => { if(v.examDate) (examOn[v.examDate] = examOn[v.examDate] || []).push(u); });
   for(let i = 1; i <= dim; i++){
     const ds = `${cy}-${String(cm).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
     const n = d.stats.days[ds] || 0;
     if(n){ monthTotal += n; monthDays++; }
     const lv = !n ? '' : n < 10 ? 'l1' : n < 20 ? 'l2' : n < 40 ? 'l3' : 'l4';
-    cells += `<div class="d ${lv} ${ds === d.today ? 'today' : ''}" title="${n}문제">${i}</div>`;
+    const ex = examOn[ds];
+    cells += `<div class="d ${lv} ${ds === d.today ? 'today' : ''} ${ex ? 'exam' : ''}" title="${ex ? ex.join(', ') + ' 시험 · ' : ''}${n}문제">${i}${ex ? `<span class="ex-dot" aria-label="시험일"></span>` : ''}</div>`;
   }
+  const monthExams = Object.keys(examOn).filter(x => x.startsWith(S.calMonth)).sort();
   const earned = new Set(BADGES.filter(b => b.f(d)).map(b => b.id));
   const modes = Object.entries(d.stats.modeAcc).filter(([k, v]) => k && v.n >= 1).sort((a, b) => b[1].n - a[1].n);
   const unitRows = units().map(u => {
@@ -2395,7 +2469,8 @@ function renderStats(){
       <div class="badges" style="margin-top:10px;">${BADGES.map(b => `<div class="badge ${earned.has(b.id) ? '' : 'off'}"><div class="e">${b.e}</div><div class="t">${b.t}</div></div>`).join('')}</div></div>
     <div class="card"><div class="cal-h"><button class="icon-btn" id="calPrev">‹</button><h2 style="margin:0;">${cy}년 ${cm}월</h2><button class="icon-btn" id="calNext">›</button></div>
       <div class="cal">${cells}</div>
-      <p class="sub" style="margin:14px 0 0;text-align:center;">이번 달 <b>${monthDays}일</b> 공부 · <b>${monthTotal}</b>문제 · 연속 ${d.stats.streak}일</p></div>
+      <p class="sub" style="margin:14px 0 0;text-align:center;">이번 달 <b>${monthDays}일</b> 공부 · <b>${monthTotal}</b>문제 · 연속 ${d.stats.streak}일</p>
+      ${monthExams.length ? `<div class="cal-exams">${monthExams.map(x => `<div class="ce ${x < d.today ? 'past' : ''}"><span class="ex-dot"></span><b>${fmtDate(x)}</b> ${esc(examOn[x].join(', '))} 시험${x >= d.today ? ` <span class="pill b1">${dday(x) ? 'D-' + dday(x) : 'D-day'}</span>` : ''}</div>`).join('')}</div>` : ''}</div>
     ${modes.length ? `<div class="card"><h2>문제 유형별 정답률</h2>${modes.map(([k, v]) => { const p = Math.round(100 * v.ok / v.n);
       return `<div class="hbar"><div class="top"><span>${esc(k)}</span><span>${p}% <span class="muted small">(${v.n})</span></span></div><div class="track"><i style="width:${p}%;background:${p >= 80 ? 'var(--good)' : p >= 50 ? '#F0B94A' : 'var(--bad)'}"></i></div></div>`; }).join('')}</div>` : ''}
     ${unitRows ? `<div class="card"><h2>단원별 진도</h2>${unitRows}</div>` : ''}

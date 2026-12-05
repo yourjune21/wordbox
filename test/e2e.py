@@ -12,6 +12,7 @@ async def flow(b, name, vw, vh, touch):
     async def shot(n): await pg.screenshot(path=f'/tmp/e2e_{name}_{n}.png')
     global CODE
     if CODE: await pg.goto(BASE+'/#join='+CODE); await pg.wait_for_timeout(1000)
+    if await pg.is_visible('#wuParent'): await pg.click('#wuParent'); await pg.wait_for_timeout(1200)
     if await pg.is_visible('#gwBoot'):
         await shot('gate_welcome'); await pg.click('#gwBoot'); await pg.wait_for_timeout(300)
         await pg.fill('#gcName','시현이네')

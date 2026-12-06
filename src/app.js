@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '8.5';
+export const VERSION = '8.6';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -139,7 +139,9 @@ async function requireFamily(context) {
 function familyEnv(env, fam) {
   const E = Object.create(env);
   E.GEMINI_API_KEY = fam.geminiKey || (fam.admin ? env.GEMINI_API_KEY : '') || '';
-  E.__budget = { n: 34 }; // 요청 하나에 바깥 호출은 50번까지라, 뜻·사전 찾기는 34번까지만
+  // 요청 하나에 바깥 호출은 50번까지(무료). 뜻·사전·제미나이(모델 목록·재시도 포함)는 모두 합쳐 34번까지,
+  // 나머지 16번은 구글 시트 읽기·쓰기 몫으로 남겨 둬요
+  E.__budget = { n: 34 };
   E.__fam = fam;
   return E;
 }
@@ -852,9 +854,10 @@ async function fetchJson(url, opt, ms) {
 const GEMINI_GUESS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 const modelCache = new Map(); // 키별로 고른 모델 목록 (서버 인스턴스 안에서만)
 const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
-async function listGeminiModels(key) {
+async function listGeminiModels(key, env) {
   if (modelCache.has(key)) return modelCache.get(key);
   let names = [];
+  if (env && !spend(env)) return GEMINI_GUESS;
   try {
     const r = await fetch(GAPI + 'models?pageSize=200&key=' + encodeURIComponent(key), { signal: AbortSignal.timeout(10000) });
     if (r.ok) {
@@ -876,13 +879,14 @@ async function listGeminiModels(key) {
 async function gemini(env, parts, ms) {
   if (env.__count) env.__count({ ai: 1 });
   const key = env.GEMINI_API_KEY;
-  const list = [...new Set([env.GEMINI_MODEL, ...(await listGeminiModels(key))].filter(Boolean))];
+  const list = [...new Set([env.GEMINI_MODEL, ...(await listGeminiModels(key, env))].filter(Boolean))];
   const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
   let last = '', busy = '';
   // 붐빔(503)·일시 오류(500)는 다음 모델로 넘기고, 전부 붐비면 잠깐 쉬었다가 한 번 더
   for (let round = 0; round < 2; round++) {
   if (round) { if (!busy) break; await new Promise(r => setTimeout(r, 2000)); }
   for (const model of list) {
+    if (!spend(env)) throw new Error('이번 요청에서 쓸 수 있는 호출 수를 다 써서 AI는 잠시 뒤 다시 해요');
     const r = await fetch(GAPI + 'models/' + model + ':generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(ms || 25000) });
     if (!r.ok) {
       const t = (await r.text()).replace(/\s+/g, ' ');
@@ -911,7 +915,7 @@ async function lookup(env, items) {
   // 한 번에 40개씩, 요청 하나에 최대 2번 (나머지 예문은 앱이 뒤에서 채워요)
   for (let c = 0; c < 2 && env.GEMINI_API_KEY; c++) {
     const needG = allG.slice(c * 40, c * 40 + 40);
-    if (!needG.length || !spend(env)) break;
+    if (!needG.length || (env.__budget && env.__budget.n < 2)) break;
     try {
       const list = needG.map(i => items[i].meaning ? { word: items[i].word, meaning: items[i].meaning } : { word: items[i].word });
       const arr = await gemini(env, [{ text: [

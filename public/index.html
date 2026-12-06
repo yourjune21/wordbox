@@ -584,7 +584,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.7', APP_DATE = '2026-12-06';
+const APP_VERSION = '8.8', APP_DATE = '2026-12-06';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -1842,8 +1842,8 @@ function parseInput(text){
   });
   return out;
 }
-/* 한 번에 담을 수 있는 새 단어 수 (뜻·예문을 한 번에 만들 수 있는 양과 서버 호출 한도에 맞춘 값) */
-const MAX_ADD = 100;
+/* 한 번에 담을 수 있는 새 단어 수. 담을 때는 뜻만 정하고 예문·발음기호는 뒤에서 채워서 이만큼 가능해요 */
+const MAX_ADD = 200;
 /* 새 단어가 MAX_ADD를 넘으면 줄 단위로 잘라서, 남은 줄은 다음 번에 이어서 넣어요 */
 function splitByLimit(text){
   const lines = text.split(/\r?\n/), keep = [];
@@ -1915,7 +1915,7 @@ function openAddSheet(tab){
           <label class="lab">단어</label>
           <textarea class="field" id="wordIn" placeholder="apple 사과&#10;banana&#10;get up - 일어나다&#10;How are you?">${esc(S.draft || '')}</textarea>
           <div class="add-limit" id="addLimit"></div>
-          <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻을 자동으로 찾아요. 쉬운 예문과 예문 뜻은 항상 자동으로 만들어요.</p>
+          <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻을 자동으로 찾아요. 담을 때는 뜻만 바로 저장하고, <b>쉬운 예문·예문 뜻·발음기호는 앱을 쓰는 동안 뒤에서 채워요</b>(몇 분 걸릴 수 있어요).</p>
           <div class="chips" id="prev"></div>
           <div class="sheet-foot"><button class="btn block lg" id="addGo" disabled>담기</button></div>`;
         const ta = $('#wordIn');
@@ -1956,7 +1956,7 @@ function openAddSheet(tab){
           try{
             const res = await call('addEntries', `단어 ${ok.length}개 뜻 찾는 중…`, ok.map(i => ({ word:i.word, meaning:i.meaning })), unit, ex);
             S.data = res.data; S.draft = '';
-            closeSheet(); renderAll(); checkNewBadges();
+            closeSheet(); renderAll(); checkNewBadges(); setTimeout(fillExamplesInBackground, 800);
             if(S.addRest){ S.draft = S.addRest; S.addRest = ''; setTimeout(() => { openAddSheet('type'); toast('보관해 둔 나머지 단어를 넣어 뒀어요. 확인하고 담아 주세요.'); }, 1200); }
             toast(`${res.added}개를 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}${res.unit && res.unit.examDate ? ` · ${res.unit.unit} 시험 ${fmtDate(res.unit.examDate)}` : ''}`);
           }catch(e){ toast('담지 못했어요: ' + errMsg(e)); upd(); }
@@ -2019,7 +2019,7 @@ function openAddSheet(tab){
             try{
               const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })), unit, ex);
               S.data = res.data; S.photo = null;
-              closeSheet(); renderAll(); checkNewBadges();
+              closeSheet(); renderAll(); checkNewBadges(); setTimeout(fillExamplesInBackground, 800);
               toast(`📷 ${res.added}개를 단어장에 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}`);
             }catch(err){ toast('담지 못했어요: ' + errMsg(err)); draw(); }
           };
@@ -2981,16 +2981,22 @@ async function reloadData(afterSwitch, quiet){
 }
 /* 예문이 없는 단어는 앱을 쓰는 동안 뒤에서 30개씩 채워요 */
 let exFilling = false;
+/* 뒤에서 채우기: 뜻이 빈 단어, 예문·발음기호가 없는 단어를 30개씩. 구글 AI가 붐비면 1분 쉬었다가 다시 */
 async function fillExamplesInBackground(){
   if(exFilling || !S.data) return;
-  if(!S.data.words.some(w => (S.data.hasGemini && !w.example) || w.meaning === '(뜻을 입력해 주세요)')) return;
+  const isWord = w => /^[A-Za-z'-]+$/.test(w.word);
+  if(!S.data.words.some(w => !w.example || (isWord(w) && !w.phonetic) || w.meaning === '(뜻을 입력해 주세요)')) return;
   exFilling = true;
+  let busyWaits = 0;
   try{
-    for(let round = 0; round < 30; round++){
+    for(let round = 0; round < 40; round++){
       const r = await run('fillExamples');
       Object.entries(r.updates || {}).forEach(([id, u]) => { const w = S.data.words.find(x => x.id === id); if(w) Object.assign(w, u); });
-      if(r.filled && S.view === 'words' && !$('#sheetWrap').classList.contains('open')) renderWords();
-      if(!r.remaining || r.stuck) break;
+      if(r.filled){ saveCache(); if(!$('#sheetWrap').classList.contains('open') && $('#screen').classList.contains('hidden')){ if(S.view === 'words') renderWords(); } }
+      if(r.busy && !r.filled){ if(++busyWaits > 5) break; await sleep(60000); continue; }
+      if(r.busy){ await sleep(5000); continue; }
+      if(!r.remaining && r.stuck) break;
+      if(!r.remaining && !r.filled) break;
       await sleep(1500);
     }
   }catch(e){ /* 다음에 다시 시도 */ }

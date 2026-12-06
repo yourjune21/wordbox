@@ -9,10 +9,10 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '8.7';
+export const VERSION = '8.8';
 
 const TABS = {
-  words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
+  words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻', '보충'] },
   learn: { name: '학습', headers: ['아이', 'id', '상자', '정답', '오답', '다음복습일', '첫학습일', '최근학습일'] },
   log:   { name: '기록', headers: ['일시', '날짜', '아이', 'id', '영단어', '유형', '결과', '구분'] },
   units: { name: '단원', headers: ['단원', '시험일', '메모', '시험형식'] },
@@ -527,8 +527,9 @@ function logStats(rows, pid, t) {
 
 /* ---------------- 단어 추가·수정 ---------------- */
 
+const ADD_MAX = 200;
 async function addWords(env, sh, body) {
-  if (Array.isArray(body.entries) && body.entries.length > 100) throw new AppError('TOO_MANY', '한 번에 100개까지만 담을 수 있어요. 나눠서 담아 주세요.');
+  if (Array.isArray(body.entries) && body.entries.length > ADD_MAX) throw new AppError('TOO_MANY', '한 번에 ' + ADD_MAX + '개까지만 담을 수 있어요. 나눠서 담아 주세요.');
   const unitName = String(body.unit || '').trim();
   const [rows, uRows] = await sh.batchGet([A1(TABS.words.name, 'B2:B'), A1(TABS.units.name, 'A2:D')]);
   const existing = new Set(rows.map(r => String(r[0] || '').trim().toLowerCase()).filter(Boolean));
@@ -544,7 +545,11 @@ async function addWords(env, sh, body) {
   });
   if (fresh.length) {
     const t = today(env), unit = String(body.unit || '').trim();
-    const res = await lookup(env, fresh.map(f => ({ word: f.word, meaning: f.meaning, needMeaning: !f.meaning, needExample: true, needDict: true })));
+    // 담을 때는 뜻만 (뜻을 적은 단어는 AI도 안 써요). 예문·예문 뜻·발음기호는 앱이 뒤에서 채워요(/api/examples)
+    const need = fresh.map((f, i) => f.meaning ? -1 : i).filter(i => i >= 0);
+    const got = need.length ? await lookup(env, need.map(i => ({ word: fresh[i].word, needMeaning: true, needExample: false, needDict: false }))) : [];
+    const res = fresh.map(() => ({}));
+    need.forEach((i, k) => { res[i] = got[k] || {}; });
     const out = fresh.map((f, i) => {
       const r = [newId(), f.word, f.meaning, unit, '', f.phonetic, '', t, ''];
       applyLookup(r, res[i]);
@@ -803,37 +808,59 @@ async function importOld(env, sh, body) {
 /* ---------------- 예문이 없는 단어에 예문 채우기 (앱이 뒤에서 조금씩 불러요) ---------------- */
 
 const NO_MEANING = '(뜻을 입력해 주세요)';
+// 뒤에서 채우기: 뜻이 비었거나, 예문·발음기호가 없는 단어를 30개씩.
+// '보충'(J열)에 시도 횟수를 적어서, 구글이 계속 못 만드는 단어는 3번까지만 다시 시도해요
+const FILL_TRIES = 3;
 async function fillExamples(env, sh) {
-  const [rows] = await sh.batchGet([A1(TABS.words.name, 'A2:I')]);
-  const words = rows.map(r => pad(r, 9));
+  const [rows] = await sh.batchGet([A1(TABS.words.name, 'A2:J')]);
+  const words = rows.map(r => pad(r, 10));
+  const hasAI = !!env.GEMINI_API_KEY;
+  const aiAvail = hasAI && Date.now() >= geminiBusyUntil; // 방금 붐볐으면 예문은 잠시 미뤄요
+  const isWord = w => /^[A-Za-z'-]+$/.test(w);
   const need = [];
   words.forEach((r, i) => {
-    if (!r[W.word].trim() || !r[W.id]) return;
-    const noEx = !r[W.example].trim() && !!env.GEMINI_API_KEY, noMean = r[W.meaning].trim() === NO_MEANING;
-    if (noEx || noMean) need.push(i);
+    const w = r[W.word].trim(); if (!w || !r[W.id]) return;
+    const tries = Number(r[9]) || 0;
+    const noMean = r[W.meaning].trim() === NO_MEANING || !r[W.meaning].trim();
+    const noEx = !r[W.example].trim(), noPh = isWord(w) && !r[W.phonetic].trim();
+    // 예문: AI가 있으면 3번까지, 없으면 사전 예문 1번만. AI가 붐비는 중이면 미뤄요
+    const canEx = noEx && (aiAvail ? tries < FILL_TRIES : (!hasAI && tries === 0));
+    if (noMean || (tries === 0 && noPh) || canEx) need.push({ i, noMean });
   });
-  const batch = need.slice(0, 30);
-  if (!batch.length) return { filled: 0, remaining: 0, updates: {} };
+  // 뜻이 빈 단어를 먼저
+  need.sort((a, b) => (b.noMean - a.noMean) || (a.i - b.i));
+  const pendingEx = hasAI && !aiAvail && words.some(r => r[W.word].trim() && !r[W.example].trim() && (Number(r[9]) || 0) < FILL_TRIES);
+  if (!need.length) return { filled: 0, remaining: 0, updates: {}, busy: pendingEx };
+  const batch = need.slice(0, 30).map(x => x.i);
   const res = await lookup(env, batch.map(i => {
-    const r = words[i], noMean = r[W.meaning].trim() === NO_MEANING;
-    return { word: r[W.word].trim(), meaning: noMean ? '' : r[W.meaning].trim(), needMeaning: noMean, needExample: !r[W.example].trim(), needDict: noMean && !r[W.phonetic] };
+    const r = words[i], w = r[W.word].trim(), tries = Number(r[9]) || 0;
+    const noMean = r[W.meaning].trim() === NO_MEANING || !r[W.meaning].trim();
+    return { word: w, meaning: noMean ? '' : r[W.meaning].trim(), needMeaning: noMean, needExample: !r[W.example].trim(), needDict: tries === 0 && isWord(w) && !r[W.phonetic].trim() };
   }));
-  const data = [{ range: A1(TABS.words.name, 'I1'), values: [['예문뜻']] }], updates = {};
+  const data = [{ range: A1(TABS.words.name, 'I1:J1'), values: [['예문뜻', '보충']] }], updates = {};
+  const exNeed = batch.filter(i => !words[i][W.example].trim()).length;
+  const exGot = batch.filter((i, k) => !words[i][W.example].trim() && (res[k] || {}).example).length;
+  // AI가 예문을 하나도 못 만들었다면(붐빔 등) 그 단어들의 시도 횟수는 올리지 않아요
+  const aiDown = hasAI && exNeed > 0 && exGot === 0;
   let filled = 0;
   batch.forEach((i, k) => {
-    const r = words[i], x = res[k], u = {};
-    if (x.meaning && r[W.meaning].trim() === NO_MEANING) { u.meaning = x.meaning; data.push({ range: A1(TABS.words.name, 'C' + (i + 2)), values: [[x.meaning]] }); }
-    if (x.phonetic && !r[W.phonetic]) { u.phonetic = x.phonetic; data.push({ range: A1(TABS.words.name, 'F' + (i + 2)), values: [[x.phonetic]] }); }
-    if (x.audio && !r[W.audio]) { u.audio = x.audio; data.push({ range: A1(TABS.words.name, 'G' + (i + 2)), values: [[x.audio]] }); }
+    const r = words[i], x = res[k] || {}, u = {}, row = i + 2;
+    const noMean = r[W.meaning].trim() === NO_MEANING || !r[W.meaning].trim();
+    if (x.meaning && noMean) { u.meaning = x.meaning; data.push({ range: A1(TABS.words.name, 'C' + row), values: [[x.meaning]] }); }
+    if (x.phonetic && !r[W.phonetic]) { u.phonetic = x.phonetic; data.push({ range: A1(TABS.words.name, 'F' + row), values: [[x.phonetic]] }); }
+    if (x.audio && !r[W.audio]) { u.audio = x.audio; data.push({ range: A1(TABS.words.name, 'G' + row), values: [[x.audio]] }); }
     if (x.example && !r[W.example].trim()) {
       u.example = x.example; u.exampleKo = x.exampleKo || '';
-      data.push({ range: A1(TABS.words.name, 'E' + (i + 2)), values: [[x.example]] });
-      data.push({ range: A1(TABS.words.name, 'I' + (i + 2)), values: [[x.exampleKo || '']] });
+      data.push({ range: A1(TABS.words.name, 'E' + row), values: [[x.example]] });
+      data.push({ range: A1(TABS.words.name, 'I' + row), values: [[x.exampleKo || '']] });
     }
+    const keepTries = aiDown && !r[W.example].trim() && (Number(r[9]) || 0) > 0;
+    if (!keepTries) data.push({ range: A1(TABS.words.name, 'J' + row), values: [[String((Number(r[9]) || 0) + 1)]] });
     if (Object.keys(u).length) { filled++; updates[r[W.id]] = u; }
   });
-  if (filled) await sh.updateMany(data);
-  return { filled, remaining: need.length - filled, updates, stuck: filled === 0 };
+  await sh.updateMany(data);
+  // busy: AI가 붐벼서 예문을 하나도 못 만든 경우 → 앱이 잠시 뒤 다시 불러요
+  return { filled, remaining: Math.max(0, need.length - batch.length), updates, busy: aiDown || pendingEx, stuck: filled === 0 };
 }
 
 /* ---------------- 뜻·발음 자동 찾기 ---------------- */
@@ -854,6 +881,7 @@ async function fetchJson(url, opt, ms) {
 // 구글이 모델을 종종 바꾸고 종료해서, 키로 '쓸 수 있는 모델 목록'을 직접 받아 그중에서 골라요
 const GEMINI_GUESS = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
 const modelCache = new Map(); // 키별로 고른 모델 목록 (서버 인스턴스 안에서만)
+let geminiBusyUntil = 0; // 모든 모델이 붐비면 1분 동안은 바로 건너뛰고 번역·사전으로 (호출 아끼기)
 const GAPI = 'https://generativelanguage.googleapis.com/v1beta/';
 async function listGeminiModels(key, env) {
   if (modelCache.has(key)) return modelCache.get(key);
@@ -878,6 +906,7 @@ async function listGeminiModels(key, env) {
   return list;
 }
 async function gemini(env, parts, ms) {
+  if (Date.now() < geminiBusyUntil) throw new Error('구글 AI 서버가 지금 붐벼요. 1~2분 뒤 다시 시도해 주세요.');
   if (env.__count) env.__count({ ai: 1 });
   const key = env.GEMINI_API_KEY;
   const list = [...new Set([env.GEMINI_MODEL, ...(await listGeminiModels(key, env))].filter(Boolean))];
@@ -905,7 +934,7 @@ async function gemini(env, parts, ms) {
     return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
   }
   }
-  if (busy) throw new Error('구글 AI 서버가 지금 붐벼요. 1~2분 뒤 다시 시도해 주세요.');
+  if (busy) { geminiBusyUntil = Date.now() + 60000; throw new Error('구글 AI 서버가 지금 붐벼요. 1~2분 뒤 다시 시도해 주세요.'); }
   throw new Error('쓸 수 있는 제미나이 모델을 찾지 못했어요 — ' + last);
 }
 
@@ -913,13 +942,20 @@ async function lookup(env, items) {
   const out = items.map(() => ({}));
   // 1) Gemini: 초등학생 눈높이의 짧은 뜻 + 아주 쉬운 예문(+ 예문 뜻)
   const allG = items.map((it, i) => (it.needMeaning || it.needExample) ? i : -1).filter(i => i >= 0);
-  // 한 번에 40개씩, 요청 하나에 최대 2번 (나머지 예문은 앱이 뒤에서 채워요)
+  // 뜻만 찾을 때는 답이 짧아서 한 번에 100개씩, 예문까지 만들 때는 40개씩 (요청 하나에 최대 2번)
+  const meaningOnly = allG.every(i => items[i].needExample === false);
+  const CH = meaningOnly ? 100 : 40;
   for (let c = 0; c < 2 && env.GEMINI_API_KEY; c++) {
-    const needG = allG.slice(c * 40, c * 40 + 40);
+    const needG = allG.slice(c * CH, c * CH + CH);
     if (!needG.length || (env.__budget && env.__budget.n < 2)) break;
     try {
       const list = needG.map(i => items[i].meaning ? { word: items[i].word, meaning: items[i].meaning } : { word: items[i].word });
-      const arr = await gemini(env, [{ text: [
+      const arr = await gemini(env, [{ text: meaningOnly ? [
+        '초등학교 3학년 아이의 영어 단어장에 넣을 한국어 뜻을 정해 주세요.',
+        '각 영어 단어(또는 표현)마다 초등학생이 이해하기 쉬운 짧은 한국어 뜻. 가장 흔한 뜻 1~2개를 쉼표로, 품사 표시는 빼고.',
+        'JSON 배열로만 답하세요: [{"word":"apple","meaning":"사과"}]',
+        '목록: ' + JSON.stringify(list.map(x => ({ word: x.word })))
+      ].join('\n') : [
         '초등학교 3학년 아이의 영어 단어 공부용 자료를 만들어 주세요. 아래 목록의 각 영어 단어(또는 표현)마다:',
         '1) meaning: 초등학생이 이해하기 쉬운 짧은 한국어 뜻. 목록에 meaning이 이미 있으면 그대로 쓰세요. 없으면 가장 흔한 뜻 1~2개를 쉼표로, 품사 표시는 빼고.',
         '2) example: 그 단어를 그대로 넣은 아주 쉬운 영어 예문 하나. 8단어 이하, 현재형 위주, 아이 생활(학교·가족·동물·음식·놀이)과 관련된 내용. 주어진 뜻에 맞는 쓰임으로.',

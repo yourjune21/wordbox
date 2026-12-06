@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '8.6';
+export const VERSION = '8.7';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻'] },
@@ -528,6 +528,7 @@ function logStats(rows, pid, t) {
 /* ---------------- 단어 추가·수정 ---------------- */
 
 async function addWords(env, sh, body) {
+  if (Array.isArray(body.entries) && body.entries.length > 100) throw new AppError('TOO_MANY', '한 번에 100개까지만 담을 수 있어요. 나눠서 담아 주세요.');
   const unitName = String(body.unit || '').trim();
   const [rows, uRows] = await sh.batchGet([A1(TABS.words.name, 'B2:B'), A1(TABS.units.name, 'A2:D')]);
   const existing = new Set(rows.map(r => String(r[0] || '').trim().toLowerCase()).filter(Boolean));

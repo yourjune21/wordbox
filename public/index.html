@@ -285,6 +285,9 @@ input[type=range]{accent-color:var(--accent);}
 .kid-dev:not(.kid) #lockBtn{color:var(--accent);background:var(--accent-s);}
 .kid .parent-only{display:none!important;}
 .unit-exam{margin-top:2px;}
+.add-limit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--line2);font-size:.9rem;}
+.add-limit.near{background:var(--warn-s);color:#8A5A00;}
+.add-limit.full{background:var(--bad-s);color:var(--bad);font-weight:700;}
 .unit-exam select.field{appearance:auto;}
 .prep{margin-bottom:14px;}
 .prep-list{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
@@ -581,7 +584,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.6', APP_DATE = '2026-12-06';
+const APP_VERSION = '8.7', APP_DATE = '2026-12-06';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -1839,6 +1842,21 @@ function parseInput(text){
   });
   return out;
 }
+/* 한 번에 담을 수 있는 새 단어 수 (뜻·예문을 한 번에 만들 수 있는 양과 서버 호출 한도에 맞춘 값) */
+const MAX_ADD = 100;
+/* 새 단어가 MAX_ADD를 넘으면 줄 단위로 잘라서, 남은 줄은 다음 번에 이어서 넣어요 */
+function splitByLimit(text){
+  const lines = text.split(/\r?\n/), keep = [];
+  let n = 0, i = 0;
+  const existing = new Set(S.data.words.map(w => w.word.toLowerCase())), seen = new Set();
+  for(; i < lines.length; i++){
+    const add = parseInput(lines[i]).filter(x => x.status === 'ok' && !existing.has(x.word.toLowerCase()) && !seen.has(x.word.toLowerCase()));
+    if(n + add.length > MAX_ADD) break;
+    add.forEach(x => seen.add(x.word.toLowerCase())); n += add.length; keep.push(lines[i]);
+  }
+  return { keep:keep.join('\n'), rest:lines.slice(i).filter(l => l.trim()).join('\n') };
+}
+
 /* 단어 넣기: 단원평가 날짜·형식 (단원을 적으면 같이 저장) */
 function unitExamHtml(p, unit){
   const u = (S.data.units || {})[unit] || {};
@@ -1896,13 +1914,27 @@ function openAddSheet(tab){
           ${unitExamHtml('ty', lastUnit)}
           <label class="lab">단어</label>
           <textarea class="field" id="wordIn" placeholder="apple 사과&#10;banana&#10;get up - 일어나다&#10;How are you?">${esc(S.draft || '')}</textarea>
+          <div class="add-limit" id="addLimit"></div>
           <p class="sub" style="margin-top:8px;">한 줄에 하나씩 넣어요. <b>apple 사과</b>처럼 뜻을 같이 쓰면 그 뜻으로, 영어만 쓰면 뜻을 자동으로 찾아요. 쉬운 예문과 예문 뜻은 항상 자동으로 만들어요.</p>
           <div class="chips" id="prev"></div>
           <div class="sheet-foot"><button class="btn block lg" id="addGo" disabled>담기</button></div>`;
         const ta = $('#wordIn');
         const upd = () => {
+          /* 100개를 넘으면 그 뒤 줄은 입력칸에서 빼서 '다음에 담을 단어'로 보관 */
+          let items = parseInput(ta.value), ok = items.filter(i => i.status === 'ok');
+          if(ok.length > MAX_ADD){
+            const sp = splitByLimit(ta.value);
+            ta.value = sp.keep; S.addRest = [sp.rest, S.addRest].filter(Boolean).join('\n');
+            toast(`한 번에 ${MAX_ADD}개까지만 담을 수 있어요. 나머지는 담은 뒤 이어서 넣어 드릴게요.`);
+            items = parseInput(ta.value); ok = items.filter(i => i.status === 'ok');
+          }
           S.draft = ta.value;
-          const items = parseInput(ta.value), ok = items.filter(i => i.status === 'ok');
+          const restN = S.addRest ? parseInput(S.addRest).filter(i => i.status === 'ok').length : 0;
+          const lim = $('#addLimit');
+          lim.className = 'add-limit' + (ok.length >= MAX_ADD ? ' full' : ok.length >= MAX_ADD * 0.8 ? ' near' : '');
+          lim.innerHTML = `<span>새 단어 <b>${ok.length}</b> / ${MAX_ADD}개</span><span class="small">${ok.length >= MAX_ADD ? '가득 찼어요. 더는 입력되지 않아요.' : `한 번에 ${MAX_ADD}개까지 담을 수 있어요`}</span>`
+            + (restN ? `<div class="small" style="width:100%;margin-top:4px;">다음에 담을 단어 <b>${restN}</b>개를 보관 중이에요. 이번 것을 담으면 자동으로 이어서 넣어 드려요. <a href="#" id="restDrop">버리기</a></div>` : '');
+          const rd = $('#restDrop'); if(rd) rd.onclick = e => { e.preventDefault(); S.addRest = ''; upd(); };
           $('#prev').innerHTML = items.map(i => i.status === 'err' ? `<span class="tag err">${esc(i.word)}</span>`
             : i.status === 'dup' ? `<span class="tag dup"><b>${esc(i.word)}</b><span class="m">이미 있어요</span></span>`
             : `<span class="tag"><b>${esc(i.word)}</b><span class="m">${i.meaning ? esc(i.meaning) : '뜻 자동'}</span></span>`).join('');
@@ -1911,6 +1943,9 @@ function openAddSheet(tab){
           return ok;
         };
         ta.oninput = upd; upd();
+        ta.addEventListener('keydown', e => {
+          if(e.key === 'Enter' && parseInput(ta.value).filter(i => i.status === 'ok').length >= MAX_ADD){ e.preventDefault(); toast(`한 번에 ${MAX_ADD}개까지만 담을 수 있어요. 먼저 담고 이어서 넣어 주세요.`); }
+        });
         bindUnitExam('ty', '#unitIn');
         $('#addGo').onclick = async () => {
           const ok = upd(); if(!ok.length) return;
@@ -1922,6 +1957,7 @@ function openAddSheet(tab){
             const res = await call('addEntries', `단어 ${ok.length}개 뜻 찾는 중…`, ok.map(i => ({ word:i.word, meaning:i.meaning })), unit, ex);
             S.data = res.data; S.draft = '';
             closeSheet(); renderAll(); checkNewBadges();
+            if(S.addRest){ S.draft = S.addRest; S.addRest = ''; setTimeout(() => { openAddSheet('type'); toast('보관해 둔 나머지 단어를 넣어 뒀어요. 확인하고 담아 주세요.'); }, 1200); }
             toast(`${res.added}개를 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}${res.unit && res.unit.examDate ? ` · ${res.unit.unit} 시험 ${fmtDate(res.unit.examDate)}` : ''}`);
           }catch(e){ toast('담지 못했어요: ' + errMsg(e)); upd(); }
         };
@@ -1946,9 +1982,12 @@ function openAddSheet(tab){
           $('#pickRow').classList.toggle('hidden', P.items.length > 0);
           if(!P.items.length){ wrap.innerHTML = ''; return; }
           P.items.forEach(it => { it.dup = existing.has(it.word.trim().toLowerCase()); if(it.dup) it.on = false; });
+          /* 100개를 넘게 선택되면 뒤쪽 선택을 풀어요 */
+          let cnt = 0; P.items.forEach(it => { if(it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim())){ cnt++; if(cnt > MAX_ADD) it.on = false; } });
           const okN = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim())).length;
           wrap.innerHTML = `<div class="row nw" style="margin:14px 0 8px;"><b class="grow">찾은 단어 ${P.items.length}개 · 선택 ${okN}개</b>
               <button class="btn sm sec" id="ckAll">모두 선택</button><button class="btn sm sec" id="ckNone">모두 해제</button></div>
+            <div class="add-limit ${okN >= MAX_ADD ? 'full' : okN >= MAX_ADD * 0.8 ? 'near' : ''}"><span>선택 <b>${okN}</b> / ${MAX_ADD}개</span><span class="small">${okN >= MAX_ADD ? '가득 찼어요. 더 고르려면 다른 단어를 빼 주세요.' : `한 번에 ${MAX_ADD}개까지 담을 수 있어요`}</span></div>
             <div class="ck-list">${P.items.map((it, i) => `<div class="ck-row ${it.on ? '' : 'off'}">
                 <input type="checkbox" class="ck-box" data-i="${i}" ${it.on ? 'checked' : ''} ${it.dup ? 'disabled' : ''} aria-label="선택">
                 <input class="ck-in en" data-w="${i}" value="${esc(it.word)}" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -1959,12 +1998,14 @@ function openAddSheet(tab){
             <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="ckMore">📷 더 찍기</button>
               <button class="btn lg good grow" id="ckGo" ${okN ? '' : 'disabled'}>${okN}개 단어장에 담기</button></div>
               <button class="btn block sm sec" id="ckClear" style="margin-top:8px;color:var(--ink3);">목록 지우고 처음부터</button></div>`;
-          $$('.ck-box', wrap).forEach(cb => cb.onchange = () => { P.items[+cb.dataset.i].on = cb.checked; draw(); });
+          $$('.ck-box', wrap).forEach(cb => cb.onchange = () => {
+            if(cb.checked && okN >= MAX_ADD){ cb.checked = false; toast(`한 번에 ${MAX_ADD}개까지만 담을 수 있어요. 다른 단어를 먼저 빼 주세요.`); return; }
+            P.items[+cb.dataset.i].on = cb.checked; draw(); });
           $$('[data-w]', wrap).forEach(inp => inp.onchange = () => { P.items[+inp.dataset.w].word = inp.value.trim(); P.items[+inp.dataset.w].on = true; draw(); });
           $$('[data-m]', wrap).forEach(inp => inp.oninput = () => { P.items[+inp.dataset.m].meaning = inp.value; });
           $('#ckUnit').oninput = e => { P.unit = e.target.value; };
           bindUnitExam('ck', '#ckUnit');
-          $('#ckAll').onclick = () => { P.items.forEach(it => { if(!it.dup) it.on = true; }); draw(); };
+          $('#ckAll').onclick = () => { let n = 0; P.items.forEach(it => { if(!it.dup && n < MAX_ADD){ it.on = true; n++; } else it.on = false; }); if(n >= MAX_ADD) toast(`앞에서부터 ${MAX_ADD}개만 골랐어요.`); draw(); };
           $('#ckNone').onclick = () => { P.items.forEach(it => it.on = false); draw(); };
           $('#ckMore').onclick = () => $('#camIn').click();
           $('#ckClear').onclick = () => { if(!confirmInline('#ckClear', '정말 지울까요? 한 번 더 누르세요')) return; S.photo = null; openAddSheet('photo'); };

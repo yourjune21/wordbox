@@ -285,6 +285,7 @@ input[type=range]{accent-color:var(--accent);}
 .kid-dev:not(.kid) #lockBtn{color:var(--accent);background:var(--accent-s);}
 .kid .parent-only{display:none!important;}
 .unit-exam{margin-top:2px;}
+.tag.uadd{background:var(--accent-s);color:var(--accent);}
 .add-limit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;margin-top:8px;padding:8px 12px;border-radius:12px;background:var(--line2);font-size:.9rem;}
 .add-limit.near{background:var(--warn-s);color:#8A5A00;}
 .add-limit.full{background:var(--bad-s);color:var(--bad);font-weight:700;}
@@ -584,7 +585,7 @@ window.addEventListener('error', function(e){
 <script>
 (function(){
 document.documentElement.setAttribute('data-js', '1');
-const APP_VERSION = '8.8', APP_DATE = '2026-12-06';
+const APP_VERSION = '8.9', APP_DATE = '2026-12-06';
 const verNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + n / Math.pow(100, i), 0);
 function renderVersion(){
   const pill = $('#verPill'), bv = $('#brandVer'), bar = $('#updBar');
@@ -714,7 +715,12 @@ async function flush(){
 async function flushAll(){ while(S.flushing) await sleep(150); await flush(); }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flush(); });
 
-const units = () => [...new Set(S.data.words.map(w => w.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', {numeric:true}));
+/* 한 단어가 여러 단원에 속할 수 있어요 (단원 칸: '3단원, 5단원') */
+const unitsOf = w => String((w && w.unit) || '').split(',').map(x => x.trim()).filter(Boolean);
+const inUnit = (w, u) => unitsOf(w).includes(u);
+const unitJoinC = a => [...new Set(a.join(',').split(',').map(x => x.trim()).filter(Boolean))].join(', ');
+const cleanUnitC = s => String(s || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+const units = () => [...new Set(S.data.words.flatMap(unitsOf))].sort((a, b) => a.localeCompare(b, 'ko', {numeric:true}));
 const hasMeaning = w => w.meaning && w.meaning.charAt(0) !== '(';
 const boxName = b => b === 0 ? '새 단어' : b === 5 ? '마스터' : b + '단계';
 const acc = w => (w.correct + w.wrong) ? w.correct / (w.correct + w.wrong) : null;
@@ -997,7 +1003,7 @@ function planToday(extraNew){
   if(st.examBoost && extraNew == null){
     const names = new Set(examUnits().filter(e => e.days <= st.examWindow).map(e => e.unit));
     if(names.size){
-      exam = d.words.filter(w => names.has(w.unit) && w.lastStudied !== t);
+      exam = d.words.filter(w => unitsOf(w).some(u => names.has(u)) && w.lastStudied !== t);
       const ids = new Set(exam.map(w => w.id));
       due = ordered(exam.filter(w => w.box >= 1), st.order).concat(due.filter(w => !ids.has(w.id)));
       fresh = ordered(exam.filter(w => w.box === 0), st.order).concat(fresh.filter(w => !ids.has(w.id)));
@@ -1012,7 +1018,7 @@ function dday(date){
 function examUnits(){
   const u = S.data.units || {};
   return Object.keys(u).filter(n => u[n].examDate && dday(u[n].examDate) >= 0)
-    .map(n => ({ unit:n, date:u[n].examDate, days:dday(u[n].examDate), words:S.data.words.filter(w => w.unit === n) }))
+    .map(n => ({ unit:n, date:u[n].examDate, days:dday(u[n].examDate), words:S.data.words.filter(w => inUnit(w, n)) }))
     .filter(e => e.words.length).sort((a, b) => a.days - b.days);
 }
 const WD = ['일','월','화','수','목','금','토'];
@@ -1101,19 +1107,19 @@ const unitFormat = u => ((S.data.units || {})[u] || {}).format || '';
 /* 시험이 가까울수록 그 단원의 시험 형식 문제를 더 많이 내요 */
 function examModeFor(w){
   const st = ST(); if(!st.examBoost || w.box < 2) return null;
-  const e = examUnits().find(x => x.unit === w.unit && x.days <= st.examWindow);
+  const e = examUnits().find(x => inUnit(w, x.unit) && x.days <= st.examWindow);
   const f = e && unitFormat(e.unit); if(!f) return null;
   const p = e.days <= 1 ? 0.9 : 0.5 + 0.4 * (1 - e.days / Math.max(1, st.examWindow));
   return Math.random() < p ? f : null;
 }
 function startExamTest(unit){
-  const f = unitFormat(unit), ws = shuffle(S.data.words.filter(w => w.unit === unit));
+  const f = unitFormat(unit), ws = shuffle(S.data.words.filter(w => inUnit(w, unit)));
   if(!ws.length){ toast('이 단원에 단어가 없어요.'); return; }
   startSession('test', ws.map(w => ({ w, mode:'test', testStyle: f === 'dictation' ? 'listen' : f === 'write' ? 'meaning' : null })));
 }
 /* 시험 전날 최종 점검: 단원 전체를 시험 형식으로 → 틀린 단어만, 다 맞힐 때까지 */
 function startFinal(unit, list, round){
-  const ws = list || S.data.words.filter(w => w.unit === unit);
+  const ws = list || S.data.words.filter(w => inUnit(w, unit));
   if(!ws.length){ toast('이 단원에 단어가 없어요.'); return; }
   const f = unitFormat(unit) || 'write';
   startSession('final', shuffle(ws).map(w => ({ w, mode:f })));
@@ -1152,7 +1158,7 @@ const PMODES = [
 ];
 function practicePool(){
   return S.data.words.filter(w => {
-    if(S.p.unit && w.unit !== S.p.unit) return false;
+    if(S.p.unit && !inUnit(w, S.p.unit)) return false;
     if(S.p.weak){ const a = acc(w); return a !== null && a < 0.7; }
     return true;
   });
@@ -1191,7 +1197,7 @@ function renderPractice(){
   $$('[data-m]', el).forEach(b => b.onclick = () => startPractice(b.dataset.m));
   $$('[data-pt]', el).forEach(b => b.onclick = () => startExamTest(b.dataset.pt));
   $$('[data-pf]', el).forEach(b => b.onclick = () => startFinal(b.dataset.pf));
-  $$('[data-pw]', el).forEach(b => b.onclick = () => { const u = b.dataset.pw; startPractice('mix', S.data.words.filter(w => w.unit === u && acc(w) !== null && acc(w) < 0.7)); });
+  $$('[data-pw]', el).forEach(b => b.onclick = () => { const u = b.dataset.pw; startPractice('mix', S.data.words.filter(w => inUnit(w, u) && acc(w) !== null && acc(w) < 0.7)); });
 }
 function startPractice(mode, list){
   const pool = list || practicePool();
@@ -1314,7 +1320,8 @@ function rCard(item){
 function makeOptions(w, field){
   const need = ST().optionCount - 1;
   const seen = new Set([norm(w[field])]), out = [];
-  const pool = shuffle(S.data.words).sort((a, b) => (b.unit === w.unit) - (a.unit === w.unit));
+  const same = x => unitsOf(x).some(u => inUnit(w, u));
+  const pool = shuffle(S.data.words).sort((a, b) => same(b) - same(a));
   for(const o of pool){
     if(o.id === w.id || (field === 'meaning' && !hasMeaning(o))) continue;
     const k = norm(o[field]); if(!k || seen.has(k)) continue;
@@ -1655,8 +1662,8 @@ function renderWords(){
   if(S.w.unit && S.w.unit !== '__none' && !us.includes(S.w.unit)) S.w.unit = '';
   const q = S.w.q.trim().toLowerCase();
   const list = all.filter(w => {
-    if(S.w.unit === '__none' && w.unit) return false;
-    if(S.w.unit && S.w.unit !== '__none' && w.unit !== S.w.unit) return false;
+    if(S.w.unit === '__none' && unitsOf(w).length) return false;
+    if(S.w.unit && S.w.unit !== '__none' && !inUnit(w, S.w.unit)) return false;
     if(q && !(w.word.toLowerCase().includes(q) || w.meaning.includes(q))) return false;
     return true;
   }).reverse();
@@ -1935,30 +1942,39 @@ function openAddSheet(tab){
           lim.innerHTML = `<span>새 단어 <b>${ok.length}</b> / ${MAX_ADD}개</span><span class="small">${ok.length >= MAX_ADD ? '가득 찼어요. 더는 입력되지 않아요.' : `한 번에 ${MAX_ADD}개까지 담을 수 있어요`}</span>`
             + (restN ? `<div class="small" style="width:100%;margin-top:4px;">다음에 담을 단어 <b>${restN}</b>개를 보관 중이에요. 이번 것을 담으면 자동으로 이어서 넣어 드려요. <a href="#" id="restDrop">버리기</a></div>` : '');
           const rd = $('#restDrop'); if(rd) rd.onclick = e => { e.preventDefault(); S.addRest = ''; upd(); };
+          const curU = cleanUnitC($('#unitIn').value);
+          const byWord = new Map(S.data.words.map(w => [w.word.toLowerCase(), w]));
           $('#prev').innerHTML = items.map(i => i.status === 'err' ? `<span class="tag err">${esc(i.word)}</span>`
-            : i.status === 'dup' ? `<span class="tag dup"><b>${esc(i.word)}</b><span class="m">이미 있어요</span></span>`
+            : i.status === 'dup' ? (() => { const ex = byWord.get(i.word.toLowerCase());
+                return ex && curU && !inUnit(ex, curU) ? `<span class="tag uadd"><b>${esc(i.word)}</b><span class="m">이미 있어요 → ${esc(curU)}에도 추가</span></span>`
+                  : `<span class="tag dup"><b>${esc(i.word)}</b><span class="m">이미 있어요</span></span>`; })()
             : `<span class="tag"><b>${esc(i.word)}</b><span class="m">${i.meaning ? esc(i.meaning) : '뜻 자동'}</span></span>`).join('');
-          $('#addGo').disabled = !ok.length;
-          $('#addGo').textContent = ok.length ? `${ok.length}개 담기` : '담기';
+          const uN = curU ? items.filter(i => i.status === 'dup' && byWord.get(i.word.toLowerCase()) && !inUnit(byWord.get(i.word.toLowerCase()), curU)).length : 0;
+          $('#addGo').disabled = !ok.length && !uN;
+          $('#addGo').textContent = ok.length ? `${ok.length}개 담기${uN ? ` (+ 단원 추가 ${uN})` : ''}` : uN ? `${uN}개를 ${curU}에도 넣기` : '담기';
           return ok;
         };
         ta.oninput = upd; upd();
+        $('#unitIn').addEventListener('input', e => { if(e.target.value.includes(',')){ e.target.value = e.target.value.replace(/,/g, ' '); toast('단원 이름에는 쉼표를 쓸 수 없어요.'); } upd(); });
         ta.addEventListener('keydown', e => {
           if(e.key === 'Enter' && parseInput(ta.value).filter(i => i.status === 'ok').length >= MAX_ADD){ e.preventDefault(); toast(`한 번에 ${MAX_ADD}개까지만 담을 수 있어요. 먼저 담고 이어서 넣어 주세요.`); }
         });
         bindUnitExam('ty', '#unitIn');
         $('#addGo').onclick = async () => {
-          const ok = upd(); if(!ok.length) return;
-          const unit = $('#unitIn').value.trim();
+          const ok = upd();
+          const unit = cleanUnitC($('#unitIn').value);
+          const byWordA = new Map(S.data.words.map(w => [w.word.toLowerCase(), w]));
+          const uAdd = unit ? parseInput(ta.value).filter(i => i.status === 'dup' && byWordA.get(i.word.toLowerCase()) && !inUnit(byWordA.get(i.word.toLowerCase()), unit)) : [];
+          if(!ok.length && !uAdd.length) return;
           const ex = unitExamValue('ty', unit); if(!ex) return;
           lsSet(KEY_UNIT, unit);
           $('#addGo').disabled = true;
           try{
-            const res = await call('addEntries', `단어 ${ok.length}개 뜻 찾는 중…`, ok.map(i => ({ word:i.word, meaning:i.meaning })), unit, ex);
+            const res = await call('addEntries', ok.length ? `단어 ${ok.length}개 담는 중…` : '단원 추가 중…', ok.map(i => ({ word:i.word, meaning:i.meaning })).concat(uAdd.map(i => ({ word:i.word }))), unit, ex);
             S.data = res.data; S.draft = '';
             closeSheet(); renderAll(); checkNewBadges(); setTimeout(fillExamplesInBackground, 800);
             if(S.addRest){ S.draft = S.addRest; S.addRest = ''; setTimeout(() => { openAddSheet('type'); toast('보관해 둔 나머지 단어를 넣어 뒀어요. 확인하고 담아 주세요.'); }, 1200); }
-            toast(`${res.added}개를 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}${res.unit && res.unit.examDate ? ` · ${res.unit.unit} 시험 ${fmtDate(res.unit.examDate)}` : ''}`);
+            toast(`${res.added}개를 담았어요!${res.unitAdded ? ` · 이미 있던 ${res.unitAdded}개는 ${unit}에도 넣었어요` : ''}${res.dup - (res.unitAdded || 0) > 0 ? ` (중복 ${res.dup - (res.unitAdded || 0)}개 제외)` : ''}${res.unit && res.unit.examDate ? ` · ${res.unit.unit} 시험 ${fmtDate(res.unit.examDate)}` : ''}`);
           }catch(e){ toast('담지 못했어요: ' + errMsg(e)); upd(); }
         };
       } else if(tab === 'photo'){
@@ -1977,6 +1993,8 @@ function openAddSheet(tab){
           <div id="ocrState"></div>
           <div id="ckWrap"></div>`;
         const unitList = `<datalist id="unitDl2">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>`;
+        const curUnitP = () => cleanUnitC(P.unit != null ? P.unit : lastU);
+        const byWordP = () => new Map(S.data.words.map(w => [w.word.toLowerCase(), w]));
         const draw = () => {
           const wrap = $('#ckWrap'); if(!wrap) return;
           $('#pickRow').classList.toggle('hidden', P.items.length > 0);
@@ -1985,6 +2003,8 @@ function openAddSheet(tab){
           /* 100개를 넘게 선택되면 뒤쪽 선택을 풀어요 */
           let cnt = 0; P.items.forEach(it => { if(it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim())){ cnt++; if(cnt > MAX_ADD) it.on = false; } });
           const okN = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim())).length;
+          const bwN = byWordP(), cu = curUnitP();
+          const dupN = cu ? P.items.filter(it => it.dup && bwN.get(it.word.trim().toLowerCase()) && !inUnit(bwN.get(it.word.trim().toLowerCase()), cu)).length : 0;
           wrap.innerHTML = `<div class="row nw" style="margin:14px 0 8px;"><b class="grow">찾은 단어 ${P.items.length}개 · 선택 ${okN}개</b>
               <button class="btn sm sec" id="ckAll">모두 선택</button><button class="btn sm sec" id="ckNone">모두 해제</button></div>
             <div class="add-limit ${okN >= MAX_ADD ? 'full' : okN >= MAX_ADD * 0.8 ? 'near' : ''}"><span>선택 <b>${okN}</b> / ${MAX_ADD}개</span><span class="small">${okN >= MAX_ADD ? '가득 찼어요. 더 고르려면 다른 단어를 빼 주세요.' : `한 번에 ${MAX_ADD}개까지 담을 수 있어요`}</span></div>
@@ -1992,18 +2012,19 @@ function openAddSheet(tab){
                 <input type="checkbox" class="ck-box" data-i="${i}" ${it.on ? 'checked' : ''} ${it.dup ? 'disabled' : ''} aria-label="선택">
                 <input class="ck-in en" data-w="${i}" value="${esc(it.word)}" autocapitalize="off" autocorrect="off" spellcheck="false">
                 <input class="ck-in" data-m="${i}" value="${esc(it.meaning)}" placeholder="뜻 (비우면 자동)">
-                ${it.dup ? '<span class="pill ck-dup">이미 있어요</span>' : ''}</div>`).join('')}</div>
+                ${it.dup ? `<span class="pill ck-dup">${curUnitP() && !inUnit(byWordP().get(it.word.trim().toLowerCase()) || {}, curUnitP()) ? '이미 있어요 · 단원 추가' : '이미 있어요'}</span>` : ''}</div>`).join('')}</div>
             <label class="lab">단원 (선택)</label><input class="field" id="ckUnit" list="unitDl2" placeholder="예: lesson 8, 12월 2주" value="${esc(P.unit != null ? P.unit : lastU)}">${unitList}
             ${unitExamHtml('ck', P.unit != null ? P.unit : lastU)}
             <div class="sheet-foot"><div class="row nw"><button class="btn lg sec" id="ckMore">📷 더 찍기</button>
-              <button class="btn lg good grow" id="ckGo" ${okN ? '' : 'disabled'}>${okN}개 단어장에 담기</button></div>
+              <button class="btn lg good grow" id="ckGo" ${okN || dupN ? '' : 'disabled'}>${okN ? okN + '개 단어장에 담기' : dupN ? dupN + '개를 ' + esc(curUnitP()) + '에도 넣기' : '0개 단어장에 담기'}${okN && dupN ? ` (+ 단원 추가 ${dupN})` : ''}</button></div>
               <button class="btn block sm sec" id="ckClear" style="margin-top:8px;color:var(--ink3);">목록 지우고 처음부터</button></div>`;
           $$('.ck-box', wrap).forEach(cb => cb.onchange = () => {
             if(cb.checked && okN >= MAX_ADD){ cb.checked = false; toast(`한 번에 ${MAX_ADD}개까지만 담을 수 있어요. 다른 단어를 먼저 빼 주세요.`); return; }
             P.items[+cb.dataset.i].on = cb.checked; draw(); });
           $$('[data-w]', wrap).forEach(inp => inp.onchange = () => { P.items[+inp.dataset.w].word = inp.value.trim(); P.items[+inp.dataset.w].on = true; draw(); });
           $$('[data-m]', wrap).forEach(inp => inp.oninput = () => { P.items[+inp.dataset.m].meaning = inp.value; });
-          $('#ckUnit').oninput = e => { P.unit = e.target.value; };
+          $('#ckUnit').oninput = e => { if(e.target.value.includes(',')){ e.target.value = e.target.value.replace(/,/g, ' '); toast('단원 이름에는 쉼표를 쓸 수 없어요.'); } P.unit = e.target.value; };
+          $('#ckUnit').onchange = () => draw();
           bindUnitExam('ck', '#ckUnit');
           $('#ckAll').onclick = () => { let n = 0; P.items.forEach(it => { if(!it.dup && n < MAX_ADD){ it.on = true; n++; } else it.on = false; }); if(n >= MAX_ADD) toast(`앞에서부터 ${MAX_ADD}개만 골랐어요.`); draw(); };
           $('#ckNone').onclick = () => { P.items.forEach(it => it.on = false); draw(); };
@@ -2011,16 +2032,18 @@ function openAddSheet(tab){
           $('#ckClear').onclick = () => { if(!confirmInline('#ckClear', '정말 지울까요? 한 번 더 누르세요')) return; S.photo = null; openAddSheet('photo'); };
           $('#ckGo').onclick = async () => {
             const pick = P.items.filter(it => it.on && !it.dup && /^[A-Za-z]/.test(it.word.trim()));
-            if(!pick.length) return;
-            const unit = $('#ckUnit').value.trim();
+            const unit = cleanUnitC($('#ckUnit').value);
+            const bw = byWordP();
+            const dupAdd = unit ? P.items.filter(it => it.dup && bw.get(it.word.trim().toLowerCase()) && !inUnit(bw.get(it.word.trim().toLowerCase()), unit)) : [];
+            if(!pick.length && !dupAdd.length) return;
             const ex = unitExamValue('ck', unit); if(!ex) return;
             lsSet(KEY_UNIT, unit);
             $('#ckGo').disabled = true;
             try{
-              const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })), unit, ex);
+              const res = await call('addEntries', `단어 ${pick.length}개 담는 중…`, pick.map(it => ({ word:it.word.trim(), meaning:it.meaning.trim() })).concat(dupAdd.map(it => ({ word:it.word.trim() }))), unit, ex);
               S.data = res.data; S.photo = null;
               closeSheet(); renderAll(); checkNewBadges(); setTimeout(fillExamplesInBackground, 800);
-              toast(`📷 ${res.added}개를 단어장에 담았어요!${res.dup ? ` (중복 ${res.dup}개 제외)` : ''}`);
+              toast(`📷 ${res.added}개를 단어장에 담았어요!${res.unitAdded ? ` · 이미 있던 ${res.unitAdded}개는 ${unit}에도 넣었어요` : ''}`);
             }catch(err){ toast('담지 못했어요: ' + errMsg(err)); draw(); }
           };
         };
@@ -2123,13 +2146,13 @@ function openEditSheet(w){
   openSheet(`<h2>단어 고치기</h2>
     <label class="lab">영단어</label><input class="field en" id="eW" value="${esc(w.word)}">
     <label class="lab">뜻</label><input class="field" id="eM" value="${esc(hasMeaning(w) ? w.meaning : '')}" placeholder="뜻을 입력해 주세요">
-    <label class="lab">단원</label><input class="field" id="eU" list="eUdl" value="${esc(w.unit)}"><datalist id="eUdl">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    <label class="lab">단원 <span class="small muted">(여러 단원이면 쉼표로: 3단원, 5단원)</span></label><input class="field" id="eU" list="eUdl" value="${esc(w.unit)}"><datalist id="eUdl">${us.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
     <label class="lab">예문</label><input class="field" id="eE" value="${esc(w.example)}">
     <label class="lab">예문 뜻</label><input class="field" id="eK" value="${esc(w.exampleKo || '')}">
     <div class="sheet-foot"><div class="row nw"><button class="btn lg sec grow" id="eNo">취소</button><button class="btn lg grow" id="eYes">저장</button></div></div>`, () => {
     $('#eNo').onclick = () => openWordSheet(w);
     $('#eYes').onclick = async () => {
-      const f = { word:$('#eW').value.trim(), meaning:$('#eM').value.trim(), unit:$('#eU').value.trim(), example:$('#eE').value.trim(), exampleKo:$('#eK').value.trim() };
+      const f = { word:$('#eW').value.trim(), meaning:$('#eM').value.trim(), unit:unitJoinC([$('#eU').value]), example:$('#eE').value.trim(), exampleKo:$('#eK').value.trim() };
       if(!/^[A-Za-z]/.test(f.word)){ toast('영단어는 영어로 시작해야 해요.'); return; }
       if(!f.meaning) f.meaning = w.meaning;
       try{ await call('updateWord', '저장 중…', w.id, f); Object.assign(w, f); renderAll(); openWordSheet(w); toast('저장했어요.'); }
@@ -2518,7 +2541,7 @@ function renderStats(){
   const earned = new Set(BADGES.filter(b => b.f(d)).map(b => b.id));
   const modes = Object.entries(d.stats.modeAcc).filter(([k, v]) => k && v.n >= 1).sort((a, b) => b[1].n - a[1].n);
   const unitRows = units().map(u => {
-    const ws = d.words.filter(w => w.unit === u);
+    const ws = d.words.filter(w => inUnit(w, u));
     const m = ws.filter(w => w.box >= 5).length, l = ws.filter(w => w.box >= 1 && w.box < 5).length, n = ws.length - m - l;
     return `<div class="hbar"><div class="top"><span>${esc(u)}</span><span class="muted small">마스터 ${m} · 학습 중 ${l} · 새 단어 ${n}</span></div>
       <div class="track"><i style="width:${100 * m / ws.length}%;background:var(--good)"></i><i style="width:${100 * l / ws.length}%;background:#F0B94A"></i></div></div>`;
@@ -2649,7 +2672,7 @@ function openPrint(unit){
     <div class="set-row" style="border:none;"><div class="t">답지도 함께 인쇄</div><button class="tg on" id="prK"></button></div>
     <p class="sub" id="prInfo"></p>
     <div class="sheet-foot"><button class="btn block lg" id="prGo">인쇄하기 (PDF로 저장도 돼요)</button></div>`, () => {
-    const info = () => { $('#prInfo').textContent = `문제 ${S.data.words.filter(w => w.unit === $('#prU').value).length}개 · A4`; };
+    const info = () => { $('#prInfo').textContent = `문제 ${S.data.words.filter(w => inUnit(w, $('#prU').value)).length}개 · A4`; };
     const seg = (id, key) => $$('#' + id + ' button').forEach(b => b.onclick = () => { P[key] = b.dataset.v; $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); });
     seg('prT', 'type'); seg('prO', 'order');
     $('#prU').onchange = info; info();
@@ -2658,7 +2681,7 @@ function openPrint(unit){
   });
 }
 function printTest(P){
-  let ws = S.data.words.filter(w => w.unit === P.unit);
+  let ws = S.data.words.filter(w => inUnit(w, P.unit));
   ws = P.order === 'random' ? shuffle(ws) : ws.slice();
   const qs = ws.map((w, i) => { const t = P.type === 'mix' ? (i % 2 ? 'e2k' : 'k2e') : P.type; return { w, t }; });
   const name = (S.data.profile && S.data.profile.name) || '';

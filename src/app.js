@@ -9,7 +9,7 @@ import {
   countUsage, usageToday, usageDays, maskKey, checkGeminiKey
 } from './family.js';
 
-export const VERSION = '8.8';
+export const VERSION = '8.9';
 
 const TABS = {
   words: { name: '단어', headers: ['id', '영단어', '뜻', '단원', '예문', '발음기호', '음성URL', '등록일', '예문뜻', '보충'] },
@@ -528,23 +528,39 @@ function logStats(rows, pid, t) {
 /* ---------------- 단어 추가·수정 ---------------- */
 
 const ADD_MAX = 200;
+// 한 단어가 여러 단원에 속할 수 있어요: 단원 칸에 '3단원, 5단원'처럼 쉼표로
+const unitList = s => [...new Set(String(s || '').split(',').map(x => x.trim()).filter(Boolean))];
+const unitJoin = a => unitList(a.join(',')).join(', ');
+const cleanUnitName = s => String(s || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
 async function addWords(env, sh, body) {
-  if (Array.isArray(body.entries) && body.entries.length > ADD_MAX) throw new AppError('TOO_MANY', '한 번에 ' + ADD_MAX + '개까지만 담을 수 있어요. 나눠서 담아 주세요.');
-  const unitName = String(body.unit || '').trim();
-  const [rows, uRows] = await sh.batchGet([A1(TABS.words.name, 'B2:B'), A1(TABS.units.name, 'A2:D')]);
-  const existing = new Set(rows.map(r => String(r[0] || '').trim().toLowerCase()).filter(Boolean));
-  const seen = new Set(), fresh = [];
-  let dup = 0;
-  (body.entries || []).slice(0, 300).forEach(e => {
+  const unitName = cleanUnitName(body.unit);
+  const [rows, uRows] = await sh.batchGet([A1(TABS.words.name, 'B2:D'), A1(TABS.units.name, 'A2:D')]);
+  // 이미 있는 단어: 철자 → { 행 번호, 단원들 }
+  const existing = new Map();
+  rows.forEach((r, i) => { const k = String(r[0] || '').trim().toLowerCase(); if (k && !existing.has(k)) existing.set(k, { row: i + 2, units: unitList(r[2]) }); });
+  const seen = new Set(), fresh = [], unitUpd = [];
+  let dup = 0, unitAdded = 0;
+  (body.entries || []).slice(0, 600).forEach(e => {
     const w = String(e.word || '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
     if (!w || !/^[A-Za-z]/.test(w)) return;
     const k = w.toLowerCase();
-    if (existing.has(k) || seen.has(k)) { dup++; return; }
+    if (existing.has(k) || seen.has(k)) {
+      dup++;
+      // 이미 있는 단어를 다른 단원으로 넣으면, 기록은 그대로 두고 단원만 덧붙여요
+      const ex = existing.get(k);
+      if (ex && unitName && !ex.units.includes(unitName)) {
+        ex.units.push(unitName); unitAdded++;
+        unitUpd.push({ range: A1(TABS.words.name, 'D' + ex.row), values: [[unitJoin(ex.units)]] });
+      }
+      return;
+    }
     seen.add(k);
     fresh.push({ word: w, meaning: String(e.meaning || '').trim(), phonetic: String(e.phonetic || '').trim() });
   });
+  if (fresh.length > ADD_MAX) throw new AppError('TOO_MANY', '한 번에 새 단어 ' + ADD_MAX + '개까지만 담을 수 있어요. 나눠서 담아 주세요.');
+  if (unitUpd.length) await sh.updateMany(unitUpd);
   if (fresh.length) {
-    const t = today(env), unit = String(body.unit || '').trim();
+    const t = today(env), unit = unitName;
     // 담을 때는 뜻만 (뜻을 적은 단어는 AI도 안 써요). 예문·예문 뜻·발음기호는 앱이 뒤에서 채워요(/api/examples)
     const need = fresh.map((f, i) => f.meaning ? -1 : i).filter(i => i >= 0);
     const got = need.length ? await lookup(env, need.map(i => ({ word: fresh[i].word, needMeaning: true, needExample: false, needDict: false }))) : [];
@@ -564,7 +580,7 @@ async function addWords(env, sh, body) {
   // 단원을 적었으면 '단원' 탭에도 줄을 만들고, 시험일·형식을 같이 저장해요 (단어가 모두 중복이어도)
   let unitSaved = null;
   if (unitName) unitSaved = await upsertUnit(sh, uRows, unitName, body.examDate, body.format);
-  return { added: fresh.length, dup, unit: unitSaved, data: await getData(env, sh, String(body.profile || '')) };
+  return { added: fresh.length, dup, unitAdded, unit: unitSaved, data: await getData(env, sh, String(body.profile || '')) };
 }
 
 async function findRow(sh, tab, match) {
@@ -578,7 +594,8 @@ async function updateWord(sh, body) {
   const row = await findRow(sh, TABS.words.name, r => r[0] === body.id);
   if (!row) throw new AppError('NOT_FOUND', '단어를 찾지 못했어요. 새로고침 해주세요.', 404);
   const col = { word: 'B', meaning: 'C', unit: 'D', example: 'E', exampleKo: 'I' };
-  const f = body.fields || {};
+  const f = Object.assign({}, body.fields || {});
+  if (f.unit != null) f.unit = unitJoin([String(f.unit)]);
   await sh.updateMany(Object.keys(col).filter(k => f[k] != null)
     .map(k => ({ range: A1(TABS.words.name, col[k] + row), values: [[String(f[k]).trim()]] })));
   return { ok: true };
@@ -711,6 +728,7 @@ async function profiles(sh, body) {
 const EXAM_FORMATS = ['write', 'dictation', 'e2k'];
 // 단원 줄 만들기/고치기. examDate·format이 undefined면 그 칸은 그대로 둬요
 async function upsertUnit(sh, rows, unit, examDate, format) {
+  unit = cleanUnitName(unit);
   const i = rows.findIndex(r => String(r[0] || '').trim() === unit);
   const exam = examDate === undefined ? undefined : (examDate ? dateStr(examDate) : '');
   const fmt = format === undefined ? undefined : (EXAM_FORMATS.includes(format) ? format : '');
@@ -730,7 +748,7 @@ async function upsertUnit(sh, rows, unit, examDate, format) {
 }
 async function saveUnit(sh, body) {
   await requirePin(sh, body.auth);
-  const unit = String(body.unit || '').trim();
+  const unit = cleanUnitName(body.unit);
   if (!unit) throw new AppError('BAD_UNIT', '단원 이름이 없어요.');
   const [rows] = await sh.batchGet([A1(TABS.units.name, 'A2:D')]);
   const u = await upsertUnit(sh, rows, unit, body.examDate || '', body.format);
